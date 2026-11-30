@@ -3,6 +3,7 @@
 const { sendJson, methodNotAllowed, readJson, requireSameOrigin } = require('../server/lib/http');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const attempts = new Map();
 
 function clean(value, maxLength) {
   return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
@@ -36,8 +37,17 @@ module.exports = async function handler(req, res) {
     }
     if (!EMAIL_RE.test(email)) return sendJson(res, 400, { error: 'Please enter a valid email address.' });
 
+    // Basic per-instance throttling for valid submissions.
+    const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
+    const now = Date.now();
+    const attempt = attempts.get(ip) || { count: 0, resetAt: now + 15 * 60 * 1000 };
+    if (attempt.resetAt <= now) { attempt.count = 0; attempt.resetAt = now + 15 * 60 * 1000; }
+    if (attempt.count >= 5) return sendJson(res, 429, { error: 'Too many inquiries were sent from this connection. Please try again later.' });
+    attempt.count += 1;
+    attempts.set(ip, attempt);
+
     const apiKey = process.env.RESEND_API_KEY;
-    const from = process.env.CONTACT_FROM_EMAIL || 'LicenseMotion Website <inquiries@send.licensemotions.com>';
+    const from = process.env.CONTACT_FROM_EMAIL || 'LicenseMotion Website <inquiries@licensemotions.com>';
     if (!apiKey) return sendJson(res, 503, { error: 'Email delivery is not configured yet. Please use WhatsApp for now.' });
 
     const details = [
@@ -67,7 +77,7 @@ module.exports = async function handler(req, res) {
         from,
         to: ['info@licensemotions.com'],
         reply_to: email,
-        subject: 'New LicenseMotion project inquiry — ' + name,
+        subject: 'New LicenseMotion project inquiry',
         text,
         html
       })
