@@ -47,7 +47,7 @@ module.exports = async function handler(req, res) {
     attempts.set(ip, attempt);
 
     const apiKey = process.env.RESEND_API_KEY;
-    const from = process.env.CONTACT_FROM_EMAIL || 'LicenseMotion Website <inquiries@licensemotions.com>';
+    const from = process.env.CONTACT_FROM_EMAIL || 'LicenseMotion <info@licensemotions.com>';
     if (!apiKey) return sendJson(res, 503, { error: 'Email delivery is not configured yet. Please use WhatsApp for now.' });
 
     const details = [
