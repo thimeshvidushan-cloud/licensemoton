@@ -2,7 +2,7 @@
 
 const { sendJson, methodNotAllowed, readJson, requireSameOrigin } = require('../server/lib/http');
 
-const EMAIL_RE = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function clean(value, maxLength) {
   return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
@@ -48,12 +48,12 @@ module.exports = async function handler(req, res) {
       ['Budget', budget],
       ['Project details', message]
     ];
-    const text = details.map(([label, value]) => label + ':\\n' + value).join('\\n\\n');
+    const text = details.map(([label, value]) => label + ':\n' + value).join('\n\n');
     const html = '<div style="font-family:Arial,sans-serif;line-height:1.6;color:#222">' +
       '<h2>New LicenseMotion website inquiry</h2>' +
       details.map(([label, value]) =>
         '<p><strong>' + escapeHtml(label) + '</strong><br>' +
-        escapeHtml(value).replace(/\\n/g, '<br>') + '</p>'
+        escapeHtml(value).replace(/\n/g, '<br>') + '</p>'
       ).join('') +
       '</div>';
 
