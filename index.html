@@ -195,12 +195,24 @@ nav .row{display:flex;align-items:center;justify-content:space-between;gap:1rem}
 
 /* Client Love comment field — matched to the inquiry form's Liquid Glass fields */
 .client-comment-shell{width:min(1100px,100%);margin:1.9rem auto 0}
-.client-comment-input.lg{display:block;width:100%;min-height:104px;padding:.95rem 1.1rem;background-color:rgba(12,5,3,.3);background-image:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,0) 42%,rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.26);border-radius:14px;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.3);line-height:1.6;caret-color:var(--c1);cursor:text;resize:vertical;outline:none;-webkit-appearance:none;appearance:none;transition:border-color .3s,background-color .3s,box-shadow .3s}
-.client-comment-input.lg:hover{transform:none;background-color:rgba(12,5,3,.2);border-color:rgba(255,255,255,.45)}
-.client-comment-input.lg:active{transform:none}
-.client-comment-input.lg:focus{transform:none;background-color:rgba(12,5,3,.18);border-color:rgba(255,200,150,.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.12),0 0 0 3px rgba(255,122,60,.22),0 12px 32px rgba(0,0,0,.35)}
-.client-comment-input.lg::placeholder{color:rgba(255,235,215,.5)}
-@media(max-width:560px){.client-comment-shell{margin-top:1.5rem}.client-comment-input.lg{min-height:96px;font-size:16px}}
+.client-comment-form{display:grid;gap:.85rem}
+.client-comment-name.lg,.client-comment-input.lg{display:block;width:100%;padding:.95rem 1.1rem;background-color:rgba(12,5,3,.3);background-image:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,0) 42%,rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.26);border-radius:14px;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.3);line-height:1.6;caret-color:var(--c1);cursor:text;outline:none;-webkit-appearance:none;appearance:none;transition:border-color .3s,background-color .3s,box-shadow .3s}
+.client-comment-name.lg{min-height:50px}
+.client-comment-input.lg{min-height:104px;resize:vertical}
+.client-comment-name.lg:hover,.client-comment-input.lg:hover{transform:none;background-color:rgba(12,5,3,.2);border-color:rgba(255,255,255,.45)}
+.client-comment-name.lg:active,.client-comment-input.lg:active{transform:none}
+.client-comment-name.lg:focus,.client-comment-input.lg:focus{transform:none;background-color:rgba(12,5,3,.18);border-color:rgba(255,200,150,.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.12),0 0 0 3px rgba(255,122,60,.22),0 12px 32px rgba(0,0,0,.35)}
+.client-comment-name.lg::placeholder,.client-comment-input.lg::placeholder{color:rgba(255,235,215,.5)}
+.client-comment-actions{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.client-comment-actions p{color:var(--muted);font-size:.82rem;line-height:1.5}
+.client-comment-submit{padding:.85rem 1.4rem;font-size:.95rem}
+.client-comment-submit:disabled{opacity:.65;cursor:wait;transform:none}
+.client-comment-feedback{min-height:0;color:var(--muted);font-size:.88rem;line-height:1.5}
+.client-comment-feedback:not(:empty){padding:.7rem .9rem;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(12,5,3,.22)}
+.client-comment-feedback.is-success{color:#a7e9bd;border-color:rgba(123,214,160,.28)}
+.client-comment-feedback.is-error{color:#ffb4a8;border-color:rgba(217,85,59,.3)}
+.client-comment-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
+@media(max-width:560px){.client-comment-shell{margin-top:1.5rem}.client-comment-name.lg,.client-comment-input.lg{font-size:16px}.client-comment-input.lg{min-height:96px}.client-comment-submit{width:100%;justify-content:center}}
 
 /* contact */
 .contact-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:4rem;align-items:start}
@@ -571,7 +583,16 @@ html.fine input,html.fine textarea{cursor:text!important}
       <div class="client-stream-list" id="client-stream-list" role="list"></div>
     </div>
     <div class="client-comment-shell">
-      <textarea class="client-comment-input lg" id="client-comment-input" rows="2" aria-label="Share your comment" placeholder="Share your comment..." inputmode="text" spellcheck="true"></textarea>
+      <form class="client-comment-form" id="client-comment-form" novalidate>
+        <input class="client-comment-name lg" id="client-comment-name" name="name" type="text" maxlength="60" autocomplete="name" placeholder="Your name" aria-label="Your name" required>
+        <textarea class="client-comment-input lg" id="client-comment-input" name="message" rows="2" minlength="10" maxlength="600" aria-label="Share your comment" placeholder="Share your comment..." inputmode="text" autocapitalize="sentences" spellcheck="true" required></textarea>
+        <div class="client-comment-honeypot" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+        <div class="client-comment-actions">
+          <p>Comments appear after a quick review.</p>
+          <button class="btn client-comment-submit" id="client-comment-submit" type="submit">Post comment <span class="dot" aria-hidden="true"></span></button>
+        </div>
+        <div class="client-comment-feedback" id="client-comment-feedback" role="status" aria-live="polite"></div>
+      </form>
     </div>
   </div>
 </section>
@@ -954,6 +975,84 @@ document.addEventListener('DOMContentLoaded', async () => {
   } else {
     clientStream.classList.add('is-visible');
   }
+
+  /* Load approved community comments from Supabase through the server API. */
+  async function loadApprovedClientReviews() {
+    try {
+      const response = await fetch('/api/reviews', { headers: { Accept: 'application/json' } });
+      if (!response.ok) return;
+      const rows = await response.json();
+      if (!Array.isArray(rows) || !rows.length) return;
+      const approvedMarkup = rows.map(review => {
+        const name = String(review.name || 'Client');
+        const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+        return `
+          <article class="client-note" role="listitem">
+            <div class="client-note-avatar" aria-hidden="true">${escapeHTML(initials)}</div>
+            <div class="client-note-bubble">
+              <div class="client-note-meta"><b>${escapeHTML(name)}</b></div>
+              <p>${escapeHTML(review.message || '')}</p>
+            </div>
+          </article>`;
+      }).join('');
+      $('#client-stream-list').insertAdjacentHTML('beforeend', approvedMarkup);
+    } catch (error) {
+      console.warn('Approved client comments could not be loaded.', error);
+    }
+  }
+  loadApprovedClientReviews();
+
+  /* Submit new comments for moderation. */
+  const clientCommentForm = $('#client-comment-form');
+  const clientCommentName = $('#client-comment-name');
+  const clientCommentInput = $('#client-comment-input');
+  const clientCommentFeedback = $('#client-comment-feedback');
+  const clientCommentButton = $('#client-comment-submit');
+
+  clientCommentForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const name = clientCommentName.value.trim();
+    const message = clientCommentInput.value.trim();
+    const website = clientCommentForm.querySelector('[name="website"]').value.trim();
+
+    clientCommentFeedback.className = 'client-comment-feedback';
+    clientCommentFeedback.textContent = '';
+    if (name.length < 2) {
+      clientCommentFeedback.classList.add('is-error');
+      clientCommentFeedback.textContent = 'Please enter your name (at least 2 characters).';
+      clientCommentName.focus();
+      return;
+    }
+    if (message.length < 10) {
+      clientCommentFeedback.classList.add('is-error');
+      clientCommentFeedback.textContent = 'Please write a comment with at least 10 characters.';
+      clientCommentInput.focus();
+      return;
+    }
+
+    const originalButton = clientCommentButton.innerHTML;
+    clientCommentButton.disabled = true;
+    clientCommentButton.innerHTML = '<span class="spinner" aria-hidden="true"></span>Sending…';
+    try {
+      const response = await fetch('/api/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ name, message, website })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Your comment could not be sent. Please try again.');
+      clientCommentForm.reset();
+      clientCommentFeedback.classList.add('is-success');
+      clientCommentFeedback.textContent = 'Thank you! Your comment has been received and will appear after approval.';
+    } catch (error) {
+      clientCommentFeedback.classList.add('is-error');
+      clientCommentFeedback.textContent = error.message || 'Your comment could not be sent. Please try again.';
+    } finally {
+      clientCommentButton.disabled = false;
+      clientCommentButton.innerHTML = originalButton;
+    }
+  });
 
   /* inquiry form -> opens WhatsApp with the details */
   const form = $('#inquiry'), msg = $('#form-msg');
