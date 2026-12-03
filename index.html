@@ -985,7 +985,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (!Array.isArray(rows) || !rows.length) return;
       const approvedMarkup = rows.map(review => {
         const name = String(review.name || 'Client');
-        const initials = name.split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+        const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
         return `
           <article class="client-note" role="listitem">
             <div class="client-note-avatar" aria-hidden="true">${escapeHTML(initials)}</div>
