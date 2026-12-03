@@ -171,7 +171,29 @@ nav .row{display:flex;align-items:center;justify-content:space-between;gap:1rem}
 .dots button{width:34px;height:4px;border-radius:4px;border:none;background:rgba(255,255,255,.2);cursor:pointer;transition:background .3s,width .3s}
 .dots button.on{background:var(--accent);width:56px}
 
-/* contact */
+/* Additional Client Love comments */
+.client-stream{position:relative;max-width:900px;margin:3rem auto 0;padding-top:2.2rem;border-top:1px solid rgba(255,255,255,.09)}
+.client-stream-head{display:flex;align-items:center;gap:.65rem;margin-bottom:1.35rem;color:var(--muted);font-family:'General Sans',sans-serif;font-size:.72rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase}
+.client-stream-pulse{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 rgba(255,122,60,.38);animation:client-pulse 2s ease-out infinite}
+.client-stream-list{display:grid;gap:.9rem}
+.client-note{display:flex;align-items:flex-start;gap:1rem;opacity:0;transform:translateY(14px) scale(.99)}
+.client-stream.is-visible .client-note{animation:client-note-in .65s cubic-bezier(.2,.75,.25,1) both}
+.client-stream.is-visible .client-note:nth-child(1){animation-delay:.08s}
+.client-stream.is-visible .client-note:nth-child(2){animation-delay:.25s}
+.client-stream.is-visible .client-note:nth-child(3){animation-delay:.42s}
+.client-note-avatar{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.13);border-radius:50%;background:rgba(255,255,255,.07);color:rgba(255,255,255,.9);font-family:'General Sans',sans-serif;font-size:.76rem;font-weight:600;letter-spacing:.04em}
+.client-note-bubble{flex:1;min-width:0;padding:1rem 1.2rem;border:1px solid rgba(255,255,255,.09);border-radius:4px 18px 18px 18px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.025));box-shadow:0 12px 30px rgba(0,0,0,.12);transition:border-color .3s,background .3s,transform .3s}
+.client-note:hover .client-note-bubble{border-color:rgba(255,122,60,.28);background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.035));transform:translateY(-2px)}
+.client-note-meta{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+.client-note-meta b{font-family:'General Sans',sans-serif;font-size:.94rem;font-weight:600;color:#fff}
+.client-note-meta span{color:var(--muted);font-size:.78rem}
+.client-note-bubble p{margin:.55rem 0 0;color:rgba(255,255,255,.8);font-size:.94rem;line-height:1.65}
+@keyframes client-note-in{from{opacity:0;transform:translateY(14px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes client-pulse{0%{box-shadow:0 0 0 0 rgba(255,122,60,.38)}70%{box-shadow:0 0 0 7px rgba(255,122,60,0)}100%{box-shadow:0 0 0 0 rgba(255,122,60,0)}}
+@media(max-width:560px){.client-stream{margin-top:2.3rem;padding-top:1.7rem}.client-note{gap:.7rem}.client-note-avatar{width:36px;height:36px;flex-basis:36px;font-size:.68rem}.client-note-bubble{padding:.85rem .95rem}.client-note-meta{gap:.25rem .55rem}.client-note-meta b{font-size:.88rem}.client-note-meta span{font-size:.73rem}.client-note-bubble p{font-size:.87rem;line-height:1.6}}
+@media(prefers-reduced-motion:reduce){.client-stream-pulse{animation:none}.client-note,.client-stream.is-visible .client-note{opacity:1;transform:none;animation:none}.client-note-bubble{transition:none}}
+
+ /* contact */
 .contact-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:4rem;align-items:start}
 .contact-info a.line{display:flex;align-items:center;gap:.8rem;margin-top:1rem;color:rgba(255,255,255,.8);transition:color .3s}
 .contact-info a.line:hover{color:var(--accent)}
@@ -535,6 +557,10 @@ html.fine input,html.fine textarea{cursor:text!important}
     </div>
     <div class="tcarousel rv" id="tcar"></div>
     <div class="dots" id="tdots"></div>
+    <div class="client-stream" id="client-stream" aria-label="Additional client reviews">
+      <div class="client-stream-head"><span class="client-stream-pulse" aria-hidden="true"></span><span>More client love</span></div>
+      <div class="client-stream-list" id="client-stream-list" role="list"></div>
+    </div>
   </div>
 </section>
 
@@ -874,6 +900,48 @@ document.addEventListener('DOMContentLoaded', async () => {
   const auto = () => { clearInterval(timer); timer = setInterval(() => show(cur+1), 6000); };
   dots.forEach((d,i) => d.addEventListener('click', () => { show(i); auto(); }));
   auto();
+
+  /* Additional client reviews: Facebook Live-style staggered comment entrance */
+  const additionalClientReviews = [
+    {
+      initials: "UC",
+      name: "Uditha Chathura",
+      role: "Founder, UD Technologies",
+      quote: "LicenseMotion delivers creative work with great attention to detail. Their professional approach, fresh ideas, and commitment to quality make them a great creative partner. Highly recommended for graphic design and video editing!"
+    },
+    {
+      initials: "TN",
+      name: "Tharidu Nawaratna",
+      role: "",
+      quote: "Great creative experience with LicenseMotion! Their designs are professional, eye-catching, and well-crafted. A talented team that knows how to bring ideas to life. Highly recommended!"
+    },
+    {
+      initials: "CS",
+      name: "Chamod Subasinha",
+      role: "",
+      quote: "Excellent creativity and professional service! LicenseMotion understands the vision and transforms ideas into quality designs and videos. Definitely a team worth recommending!"
+    }
+  ];
+  $('#client-stream-list').innerHTML = additionalClientReviews.map(review => `
+    <article class="client-note" role="listitem">
+      <div class="client-note-avatar" aria-hidden="true">${review.initials}</div>
+      <div class="client-note-bubble">
+        <div class="client-note-meta"><b>${review.name}</b>${review.role ? `<span>${review.role}</span>` : ''}</div>
+        <p>${review.quote}</p>
+      </div>
+    </article>`).join('');
+  const clientStream = $('#client-stream');
+  if ('IntersectionObserver' in window) {
+    const clientStreamObserver = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        clientStream.classList.add('is-visible');
+        clientStreamObserver.disconnect();
+      }
+    }, {threshold: 0.18});
+    clientStreamObserver.observe(clientStream);
+  } else {
+    clientStream.classList.add('is-visible');
+  }
 
   /* inquiry form -> opens WhatsApp with the details */
   const form = $('#inquiry'), msg = $('#form-msg');
