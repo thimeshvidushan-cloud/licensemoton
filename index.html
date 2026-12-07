@@ -336,25 +336,11 @@ hr.div{border:none;height:1px;background:rgba(255,255,255,.2);margin:1.6rem 0}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}
   .rv,.w>span,.li,.fade-up{opacity:1!important;transform:none!important;filter:none!important}
-  .signal .st-ch{opacity:1!important}
 }
-/* ===== Signal Type: headline that flickers on like a neon sign ===== */
+/* ===== Static hero headline (flicker effect removed) ===== */
 .hero h1.signal{text-shadow:none;color:var(--fg)}
 .hero h1.signal em{color:var(--c1)}
 .signal .st-line{display:block}
-.signal .st-word{display:inline-block;white-space:nowrap}
-.signal.st-ready .st-ch{display:inline-block;opacity:.08;text-shadow:none}
-.signal.st-on .st-ch{animation:st-flicker var(--t,1s) steps(1,end) var(--d,0s) forwards}
-@keyframes st-flicker{
-  0%{opacity:.08;text-shadow:none}
-  7%{opacity:1;text-shadow:0 0 .05em currentColor,0 0 .32em rgba(255,122,60,.85),0 0 .85em rgba(198,47,26,.6)}
-  13%{opacity:.1;text-shadow:none}
-  24%{opacity:.95;text-shadow:0 0 .05em currentColor,0 0 .3em rgba(255,122,60,.8),0 0 .8em rgba(198,47,26,.55)}
-  30%{opacity:.18;text-shadow:none}
-  41%{opacity:1;text-shadow:0 0 .05em currentColor,0 0 .32em rgba(255,122,60,.85),0 0 .85em rgba(198,47,26,.6)}
-  47%{opacity:.4;text-shadow:0 0 .2em rgba(255,122,60,.4)}
-  58%,100%{opacity:1;text-shadow:0 0 .04em currentColor,0 0 .28em rgba(255,122,60,.7),0 0 .75em rgba(198,47,26,.5)}
-}
 
 /* ===== GradualBlur (React Bits, vanilla port) ===== */
 .gradual-blur{pointer-events:none}
@@ -1586,43 +1572,7 @@ void main(){
 });
 </script>
 <script>
-/* ===== Signal Type: split the headline into characters and flicker them on ===== */
-(function signalType(){
-  const el = document.getElementById('hero-title');
-  if (!el) return;
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let n = 0;
-  const total = el.textContent.replace(/\s+/g,'').length;
-  const wrapChars = (text, parent) => {
-    text.split(/(\s+)/).forEach(part => {
-      if (!part) return;
-      if (/^\s+$/.test(part)) { parent.appendChild(document.createTextNode(' ')); return; }
-      const word = document.createElement('span'); word.className = 'st-word';
-      [...part].forEach(ch => {
-        const c = document.createElement('span'); c.className = 'st-ch'; c.setAttribute('aria-hidden','true');
-        c.textContent = ch;
-        c.style.setProperty('--d', (.25 + n * .03 + Math.random() * .3).toFixed(3) + 's');
-        c.style.setProperty('--t', (.7 + Math.random() * .6).toFixed(2) + 's');
-        n++; word.appendChild(c);
-      });
-      parent.appendChild(word);
-    });
-  };
-  const walk = node => {
-    [...node.childNodes].forEach(child => {
-      if (child.nodeType === 3) {
-        const holder = document.createDocumentFragment();
-        const tmp = document.createElement('span'); wrapChars(child.textContent, tmp);
-        while (tmp.firstChild) holder.appendChild(tmp.firstChild);
-        node.replaceChild(holder, child);
-      } else if (child.nodeType === 1) walk(child);
-    });
-  };
-  walk(el);
-  el.classList.add('st-ready');
-  if (reduce) return;
-  setTimeout(() => el.classList.add('st-on'), 120);
-})();
+
 
 /* ===== GradualBlur (React Bits) – vanilla JS port of the React component ===== */
 function GradualBlur(options){
