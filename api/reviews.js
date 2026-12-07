@@ -4,8 +4,10 @@ const { sendJson, methodNotAllowed, readJson, requireSameOrigin } = require('../
 const { isAuthenticated } = require('../server/lib/auth');
 const { supabaseRequest } = require('../server/lib/supabase');
 
-const PUBLIC_SELECT = 'id,name,message,created_at';
-const ADMIN_SELECT = 'id,name,message,status,created_at';
+const PUBLIC_SELECT = 'id,name,message,position,company,created_at';
+const LEGACY_PUBLIC_SELECT = 'id,name,message,created_at';
+const ADMIN_SELECT = 'id,name,message,position,company,status,created_at';
+const LEGACY_ADMIN_SELECT = 'id,name,message,status,created_at';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const attempts = new Map();
 
@@ -20,6 +22,10 @@ function isAdminRequest(req) {
 
 function isMissingReviewsTable(error) {
   return error.status === 404 || /client_reviews|PGRST205|schema cache|does not exist/i.test(error.message || '');
+}
+
+function isMissingReviewerDetailsColumns(error) {
+  return /PGRST204|42703|(?:position|company).*(?:column|schema cache)|(?:column|schema cache).*(?:position|company)/i.test(error.message || '');
 }
 
 function rateLimitKey(req) {
@@ -58,7 +64,15 @@ module.exports = async function handler(req, res) {
         limit: admin ? '100' : '30'
       });
       if (!admin) params.set('status', 'eq.approved');
-      const rows = await supabaseRequest('client_reviews?' + params.toString());
+      let rows;
+      try {
+        rows = await supabaseRequest('client_reviews?' + params.toString());
+      } catch (error) {
+        // Keep existing public/admin comment reading available until the new SQL columns are added.
+        if (!isMissingReviewerDetailsColumns(error)) throw error;
+        params.set('select', admin ? LEGACY_ADMIN_SELECT : LEGACY_PUBLIC_SELECT);
+        rows = await supabaseRequest('client_reviews?' + params.toString());
+      }
       return sendJson(res, 200, Array.isArray(rows) ? rows : [], {
         'Cache-Control': admin ? 'no-store' : 'public, s-maxage=30, stale-while-revalidate=60'
       });
@@ -111,16 +125,41 @@ module.exports = async function handler(req, res) {
     if (!UUID.test(String(body.id || ''))) return sendJson(res, 400, { error: 'Invalid comment ID.' });
 
     if (req.method === 'PATCH') {
-      const status = clean(body.status, 20);
-      if (!['approved', 'hidden', 'pending'].includes(status)) {
-        return sendJson(res, 400, { error: 'Choose a valid comment status.' });
+      const hasStatus = Object.prototype.hasOwnProperty.call(body, 'status');
+      const hasPosition = Object.prototype.hasOwnProperty.call(body, 'position');
+      const hasCompany = Object.prototype.hasOwnProperty.call(body, 'company');
+      if (!hasStatus && !hasPosition && !hasCompany) {
+        return sendJson(res, 400, { error: 'No comment details were provided.' });
       }
+
+      const updates = {};
+      if (hasStatus) {
+        const status = clean(body.status, 20);
+        if (!['approved', 'hidden', 'pending'].includes(status)) {
+          return sendJson(res, 400, { error: 'Choose a valid comment status.' });
+        }
+        updates.status = status;
+      }
+      if (hasPosition) updates.position = clean(body.position, 80) || null;
+      if (hasCompany) updates.company = clean(body.company, 120) || null;
+
       const params = new URLSearchParams({ id: 'eq.' + body.id, select: ADMIN_SELECT });
-      const rows = await supabaseRequest('client_reviews?' + params.toString(), {
+      const requestOptions = {
         method: 'PATCH',
         headers: { Prefer: 'return=representation' },
-        body: JSON.stringify({ status })
-      });
+        body: JSON.stringify(updates)
+      };
+      let rows;
+      try {
+        rows = await supabaseRequest('client_reviews?' + params.toString(), requestOptions);
+      } catch (error) {
+        if (!isMissingReviewerDetailsColumns(error)) throw error;
+        if (hasPosition || hasCompany) {
+          return sendJson(res, 503, { error: 'Reviewer details need the database update first. Run the updated client_reviews.sql file in your Supabase SQL Editor, then refresh the admin panel.' });
+        }
+        params.set('select', LEGACY_ADMIN_SELECT);
+        rows = await supabaseRequest('client_reviews?' + params.toString(), requestOptions);
+      }
       if (!Array.isArray(rows) || !rows.length) return sendJson(res, 404, { error: 'Comment not found.' });
       return sendJson(res, 200, rows[0]);
     }
