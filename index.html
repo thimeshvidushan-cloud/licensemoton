@@ -739,7 +739,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!Array.isArray(rows)) return false;
       PORTFOLIO = rows.map(row => {
         const mediaUrl = String(row.media_url || '');
-        const isLocalImage = row.media_type === 'image' && /^\\/images\\/[a-z0-9._-]+$/i.test(mediaUrl);
+        const isLocalImage = row.media_type === 'image' && /^\/images\/[a-z0-9._-]+$/i.test(mediaUrl);
         return {
           id: row.id,
           title: row.title,
@@ -812,9 +812,9 @@ document.addEventListener('DOMContentLoaded', () => {
   /* portfolio */
   /* Cloudinary video support: put  video:"https://res.cloudinary.com/<cloud>/video/upload/v123/name.mp4"  on a PORTFOLIO item.
      Thumbnail is generated from the video automatically; add  poster:"..."  to use your own. */
-  const isCld = u => /res\\.cloudinary\\.com/.test(u || '');
+  const isCld = u => /res\.cloudinary\.com/.test(u || '');
   const cld = (u, t) => u.replace('/upload/', '/upload/' + t + '/');
-  const poster = p => p.poster || (isCld(p.video) ? cld(p.video, 'so_1,w_900,h_900,c_limit,q_auto,f_jpg').replace(/\\.\\w+$/, '') + '.jpg' : null);
+  const poster = p => p.poster || (isCld(p.video) ? cld(p.video, 'so_1,w_900,h_900,c_limit,q_auto,f_jpg').replace(/\.\w+$/, '') + '.jpg' : null);
   const vsrc = p => !p.video ? CONFIG.VIDEO_SAMPLE : isCld(p.video) ? cld(p.video, 'q_auto,f_mp4,w_720,h_720,c_limit') : p.video;
   const vfull = p => isCld(p.video) ? cld(p.video, 'q_auto,f_mp4,w_1080,h_1080,c_limit') : p.video;
   const pf = $('#portfolio');
@@ -1163,209 +1163,6 @@ document.addEventListener('DOMContentLoaded', () => {
   fitWordmark(); window.addEventListener('resize', fitWordmark);
   new IntersectionObserver((es, o) => es.forEach(en => { if (en.isIntersecting) { wm.classList.add('go'); o.disconnect(); } }), {threshold:.3}).observe(wm);
 
-  /* ===== hero: WebGL2 gradient + fluted glass shader ===== */
-  (function heroShader(){
-    const hero = $('#home'), canvas = $('#hero-gl');
-    if (!hero || !canvas) return;
-    const gl = canvas.getContext('webgl2', {alpha:false, antialias:false, depth:false, stencil:false, premultipliedAlpha:false, preserveDrawingBuffer:true});
-    if (!gl) return; // CSS gradient fallback stays visible
-
-    const VS = `#version 300 es
-in vec2 aPos;
-void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }`;
-
-    const FS = `#version 300 es
-precision highp float;
-out vec4 fragColor;
-uniform vec2  u_res;
-uniform float u_time;
-
-#define TWO_PI 6.28318530718
-
-const float ANGLE = 3.8397;      // 220 deg
-const float WARP = 0.9;
-const float FLOW = 0.17;
-const float SCALE = 1.33;
-const int   OCTAVES = 1;
-const float CONTRAST = 1.1;
-const float DIST_AMOUNT = 0.59;
-const float DIST_COUNT = 18.0;
-const float DIST_SHADOWS = 0.30;
-const float DIST_HIGHLIGHTS = 0.12;
-const vec3 STOP_COL[5] = vec3[5](
-  vec3(0.0392, 0.0196, 0.0118),
-  vec3(0.3608, 0.0784, 0.0275),
-  vec3(0.7765, 0.1843, 0.1020),
-  vec3(1.0000, 0.4784, 0.2353),
-  vec3(1.0000, 0.8510, 0.2392));
-const float STOP_POS[5] = float[5](0.0, 0.25, 0.5, 0.75, 1.0);
-
-float hash12(vec2 p){
-  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-  p3 += dot(p3, p3.yzx + 33.33);
-  return fract((p3.x + p3.y) * p3.z);
-}
-vec3 permute(vec3 x){ return mod(((x*34.0)+1.0)*x, 289.0); }
-float snoise(vec2 v){
-  const vec4 C = vec4(0.211324865405187, 0.366025403784439,
-                     -0.577350269189626, 0.024390243902439);
-  vec2 i  = floor(v + dot(v, C.yy));
-  vec2 x0 = v - i + dot(i, C.xx);
-  vec2 i1 = (x0.x > x0.y) ? vec2(1.0,0.0) : vec2(0.0,1.0);
-  vec4 x12 = x0.xyxy + C.xxzz; x12.xy -= i1;
-  i = mod(i, 289.0);
-  vec3 p = permute( permute( i.y + vec3(0.0, i1.y, 1.0))
-                  + i.x + vec3(0.0, i1.x, 1.0));
-  vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
-  m = m*m; m = m*m;
-  vec3 x = 2.0 * fract(p * C.www) - 1.0;
-  vec3 h = abs(x) - 0.5;
-  vec3 ox = floor(x + 0.5);
-  vec3 a0 = x - ox;
-  m *= 1.79284291400159 - 0.85373472095314 * (a0*a0 + h*h);
-  vec3 g;
-  g.x  = a0.x  * x0.x  + h.x  * x0.y;
-  g.yz = a0.yz * x12.xz + h.yz * x12.yw;
-  return 130.0 * dot(m, g);
-}
-float noise(vec2 p){ return snoise(p) * 0.5 + 0.5; }
-float fbm(vec2 p){
-  float v = 0.0, amp = 0.5;
-  for (int i = 0; i < 6; i++){
-    if (i >= OCTAVES) break;
-    v += amp * noise(p);
-    p *= 2.0; amp *= 0.5;
-  }
-  return v;
-}
-vec2 loopOffset(float amp){ return amp * vec2(sin(u_time), 1.0 - cos(u_time)); }
-
-vec3 sampleGradientStops(float t){
-  for (int i = 0; i < 4; i++){
-    float p0 = STOP_POS[i];
-    float p1 = STOP_POS[i+1];
-    if (t <= p1 || i == 3){
-      float u = clamp((t - p0) / max(p1 - p0, 1e-4), 0.0, 1.0);
-      u = smoothstep(0.0, 1.0, u);
-      return mix(STOP_COL[i], STOP_COL[i+1], u);
-    }
-  }
-  return STOP_COL[4];
-}
-
-vec3 fieldColorGenerate(vec2 uv){
-  float aspect = u_res.x / u_res.y;
-  vec2 p = uv; p.x *= aspect;
-  vec2 c = vec2(0.5 * aspect, 0.5);
-  vec2 nst = uv; nst.x *= aspect;
-  nst *= SCALE;
-  vec2 nstF = nst + loopOffset(FLOW * 0.55);
-  vec2 flowOff = loopOffset(FLOW * 0.18);
-  vec2 q = vec2(fbm(nstF + loopOffset(0.1)),
-                fbm(nstF + vec2(5.2,1.3) - loopOffset(0.1)));
-  float fbmMean = 0.5 * (1.0 - pow(0.5, float(OCTAVES)));
-  vec2 warpOff = (q - fbmMean) * WARP;
-  vec2 pp = p + warpOff + flowOff;
-  float f = dot(pp - c, vec2(cos(ANGLE), sin(ANGLE))) + 0.5;
-  f = clamp((f - 0.5) * CONTRAST + 0.5, 0.0, 1.0);
-  return sampleGradientStops(f);
-}
-
-float flutePosition(float gx){
-  float x = fract(gx);
-  float edge = abs(x - 0.5) - 0.5;
-  float band = smoothstep(-0.02, 0.02, edge);
-  return mix(x, 1.0 - x, band);
-}
-float prismOffset(float gx, float fractCoord){
-  float xs = flutePosition(gx);
-  float distort = -pow(1.5 * xs, 3.0) + 0.5;
-  float aa = 0.08;
-  float fade = smoothstep(0.0, aa, fractCoord+1e-4) * smoothstep(1.0, 1.0-aa, fractCoord+1e-4);
-  distort = mix(0.5, distort, fade);
-  return distort * 3.0 * DIST_AMOUNT;
-}
-vec2 applyDistortion(vec2 uv){
-  float aspect = u_res.x / u_res.y;
-  vec2 p = uv; p.x *= aspect;
-  float gx = p.x * DIST_COUNT;
-  vec2 off = vec2(prismOffset(gx, fract(gx)) / DIST_COUNT / aspect, 0.0);
-  return uv + off;
-}
-float glassEdgeHighlight(float c){ return 1.0 - smoothstep(0.0,0.04,c)*smoothstep(1.0,0.96,c); }
-vec3 applyGlassShading(vec3 col, vec2 uv){
-  float aspect = u_res.x / u_res.y;
-  vec2 p = uv; p.x *= aspect;
-  float x = flutePosition(p.x * DIST_COUNT);
-  float shadows = pow(x, 1.3) * DIST_SHADOWS * DIST_SHADOWS;
-  float highlights = glassEdgeHighlight(fract(p.x * DIST_COUNT)) * DIST_HIGHLIGHTS;
-  col = mix(col, vec3(1.0), highlights);
-  col *= (1.0 - shadows);
-  return col;
-}
-
-void main(){
-  vec2 uv = gl_FragCoord.xy / u_res;
-  vec3 col = fieldColorGenerate(applyDistortion(uv));
-  col = applyGlassShading(col, uv);
-  col += (hash12(gl_FragCoord.xy) + hash12(gl_FragCoord.xy + 41.7) - 1.0) / 255.0;
-  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
-}`;
-
-    const compile = (type, src) => {
-      const sh = gl.createShader(type);
-      gl.shaderSource(sh, src); gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(sh)); return null; }
-      return sh;
-    };
-    const vs = compile(gl.VERTEX_SHADER, VS), fs = compile(gl.FRAGMENT_SHADER, FS);
-    if (!vs || !fs) return;
-    const prog = gl.createProgram();
-    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(prog)); return; }
-    gl.useProgram(prog);
-
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(prog, 'aPos');
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    const uRes = gl.getUniformLocation(prog, 'u_res'), uTime = gl.getUniformLocation(prog, 'u_time');
-
-    const TWO_PI = Math.PI * 2;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let t = reduce.matches ? 3.153 : 0, last = performance.now(), visible = true;
-
-    const draw = () => {
-      gl.uniform2f(uRes, canvas.width, canvas.height);
-      gl.uniform1f(uTime, t);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    };
-    const resize = () => {
-      let w = Math.round(hero.clientWidth * Math.min(window.devicePixelRatio || 1, 2));
-      let h = Math.round(hero.clientHeight * Math.min(window.devicePixelRatio || 1, 2));
-      const long = Math.max(w, h);
-      if (long > 1600) { const k = 1600 / long; w = Math.round(w * k); h = Math.round(h * k); }
-      w = Math.max(w, 1); h = Math.max(h, 1);
-      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-      gl.viewport(0, 0, w, h);
-      draw();
-    };
-    new ResizeObserver(resize).observe(hero);
-    new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(hero);
-    resize();
-
-    const frame = now => {
-      requestAnimationFrame(frame);
-      const dt = Math.min((now - last) / 1000, 0.1); last = now;
-      if (reduce.matches || !visible || document.hidden) return;
-      t = (t + dt) % TWO_PI;
-      draw();
-    };
-    requestAnimationFrame(frame);
-  })();
-
   /* ===== Dot Grid Warp cursor (background, from the Services section down) ===== */
   (function dotGrid(){
     const canvas = $('#dotgrid'), startEl = $('#services');
@@ -1607,6 +1404,210 @@ void main(){
     document.querySelectorAll('.lg').forEach(setup);
   })();
 });
+
+  /* ===== hero: WebGL2 gradient + fluted glass shader ===== */
+  (function heroShader(){
+    const hero = $('#home'), canvas = $('#hero-gl');
+    if (!hero || !canvas) return;
+    const gl = canvas.getContext('webgl2', {alpha:false, antialias:false, depth:false, stencil:false, premultipliedAlpha:false, preserveDrawingBuffer:true});
+    if (!gl) return; // CSS gradient fallback stays visible
+
+    const VS = `#version 300 es
+in vec2 aPos;
+void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }`;
+
+    const FS = `#version 300 es
+precision highp float;
+out vec4 fragColor;
+uniform vec2  u_res;
+uniform float u_time;
+
+#define TWO_PI 6.28318530718
+
+const float ANGLE = 3.8397;      // 220 deg
+const float WARP = 0.9;
+const float FLOW = 0.17;
+const float SCALE = 1.33;
+const int   OCTAVES = 1;
+const float CONTRAST = 1.1;
+const float DIST_AMOUNT = 0.59;
+const float DIST_COUNT = 18.0;
+const float DIST_SHADOWS = 0.30;
+const float DIST_HIGHLIGHTS = 0.12;
+const vec3 STOP_COL[5] = vec3[5](
+  vec3(0.0392, 0.0196, 0.0118),
+  vec3(0.3608, 0.0784, 0.0275),
+  vec3(0.7765, 0.1843, 0.1020),
+  vec3(1.0000, 0.4784, 0.2353),
+  vec3(1.0000, 0.8510, 0.2392));
+const float STOP_POS[5] = float[5](0.0, 0.25, 0.5, 0.75, 1.0);
+
+float hash12(vec2 p){
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+vec3 permute(vec3 x){ return mod(((x*34.0)+1.0)*x, 289.0); }
+float snoise(vec2 v){
+  const vec4 C = vec4(0.211324865405187, 0.366025403784439,
+                     -0.577350269189626, 0.024390243902439);
+  vec2 i  = floor(v + dot(v, C.yy));
+  vec2 x0 = v - i + dot(i, C.xx);
+  vec2 i1 = (x0.x > x0.y) ? vec2(1.0,0.0) : vec2(0.0,1.0);
+  vec4 x12 = x0.xyxy + C.xxzz; x12.xy -= i1;
+  i = mod(i, 289.0);
+  vec3 p = permute( permute( i.y + vec3(0.0, i1.y, 1.0))
+                  + i.x + vec3(0.0, i1.x, 1.0));
+  vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
+  m = m*m; m = m*m;
+  vec3 x = 2.0 * fract(p * C.www) - 1.0;
+  vec3 h = abs(x) - 0.5;
+  vec3 ox = floor(x + 0.5);
+  vec3 a0 = x - ox;
+  m *= 1.79284291400159 - 0.85373472095314 * (a0*a0 + h*h);
+  vec3 g;
+  g.x  = a0.x  * x0.x  + h.x  * x0.y;
+  g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+  return 130.0 * dot(m, g);
+}
+float noise(vec2 p){ return snoise(p) * 0.5 + 0.5; }
+float fbm(vec2 p){
+  float v = 0.0, amp = 0.5;
+  for (int i = 0; i < 6; i++){
+    if (i >= OCTAVES) break;
+    v += amp * noise(p);
+    p *= 2.0; amp *= 0.5;
+  }
+  return v;
+}
+vec2 loopOffset(float amp){ return amp * vec2(sin(u_time), 1.0 - cos(u_time)); }
+
+vec3 sampleGradientStops(float t){
+  for (int i = 0; i < 4; i++){
+    float p0 = STOP_POS[i];
+    float p1 = STOP_POS[i+1];
+    if (t <= p1 || i == 3){
+      float u = clamp((t - p0) / max(p1 - p0, 1e-4), 0.0, 1.0);
+      u = smoothstep(0.0, 1.0, u);
+      return mix(STOP_COL[i], STOP_COL[i+1], u);
+    }
+  }
+  return STOP_COL[4];
+}
+
+vec3 fieldColorGenerate(vec2 uv){
+  float aspect = u_res.x / u_res.y;
+  vec2 p = uv; p.x *= aspect;
+  vec2 c = vec2(0.5 * aspect, 0.5);
+  vec2 nst = uv; nst.x *= aspect;
+  nst *= SCALE;
+  vec2 nstF = nst + loopOffset(FLOW * 0.55);
+  vec2 flowOff = loopOffset(FLOW * 0.18);
+  vec2 q = vec2(fbm(nstF + loopOffset(0.1)),
+                fbm(nstF + vec2(5.2,1.3) - loopOffset(0.1)));
+  float fbmMean = 0.5 * (1.0 - pow(0.5, float(OCTAVES)));
+  vec2 warpOff = (q - fbmMean) * WARP;
+  vec2 pp = p + warpOff + flowOff;
+  float f = dot(pp - c, vec2(cos(ANGLE), sin(ANGLE))) + 0.5;
+  f = clamp((f - 0.5) * CONTRAST + 0.5, 0.0, 1.0);
+  return sampleGradientStops(f);
+}
+
+float flutePosition(float gx){
+  float x = fract(gx);
+  float edge = abs(x - 0.5) - 0.5;
+  float band = smoothstep(-0.02, 0.02, edge);
+  return mix(x, 1.0 - x, band);
+}
+float prismOffset(float gx, float fractCoord){
+  float xs = flutePosition(gx);
+  float distort = -pow(1.5 * xs, 3.0) + 0.5;
+  float aa = 0.08;
+  float fade = smoothstep(0.0, aa, fractCoord+1e-4) * smoothstep(1.0, 1.0-aa, fractCoord+1e-4);
+  distort = mix(0.5, distort, fade);
+  return distort * 3.0 * DIST_AMOUNT;
+}
+vec2 applyDistortion(vec2 uv){
+  float aspect = u_res.x / u_res.y;
+  vec2 p = uv; p.x *= aspect;
+  float gx = p.x * DIST_COUNT;
+  vec2 off = vec2(prismOffset(gx, fract(gx)) / DIST_COUNT / aspect, 0.0);
+  return uv + off;
+}
+float glassEdgeHighlight(float c){ return 1.0 - smoothstep(0.0,0.04,c)*smoothstep(1.0,0.96,c); }
+vec3 applyGlassShading(vec3 col, vec2 uv){
+  float aspect = u_res.x / u_res.y;
+  vec2 p = uv; p.x *= aspect;
+  float x = flutePosition(p.x * DIST_COUNT);
+  float shadows = pow(x, 1.3) * DIST_SHADOWS * DIST_SHADOWS;
+  float highlights = glassEdgeHighlight(fract(p.x * DIST_COUNT)) * DIST_HIGHLIGHTS;
+  col = mix(col, vec3(1.0), highlights);
+  col *= (1.0 - shadows);
+  return col;
+}
+
+void main(){
+  vec2 uv = gl_FragCoord.xy / u_res;
+  vec3 col = fieldColorGenerate(applyDistortion(uv));
+  col = applyGlassShading(col, uv);
+  col += (hash12(gl_FragCoord.xy) + hash12(gl_FragCoord.xy + 41.7) - 1.0) / 255.0;
+  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+
+    const compile = (type, src) => {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(sh)); return null; }
+      return sh;
+    };
+    const vs = compile(gl.VERTEX_SHADER, VS), fs = compile(gl.FRAGMENT_SHADER, FS);
+    if (!vs || !fs) return;
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(prog)); return; }
+    gl.useProgram(prog);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'aPos');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const uRes = gl.getUniformLocation(prog, 'u_res'), uTime = gl.getUniformLocation(prog, 'u_time');
+
+    const TWO_PI = Math.PI * 2;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let t = reduce.matches ? 3.153 : 0, last = performance.now(), visible = true;
+
+    const draw = () => {
+      gl.uniform2f(uRes, canvas.width, canvas.height);
+      gl.uniform1f(uTime, t);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    const resize = () => {
+      let w = Math.round(hero.clientWidth * Math.min(window.devicePixelRatio || 1, 2));
+      let h = Math.round(hero.clientHeight * Math.min(window.devicePixelRatio || 1, 2));
+      const long = Math.max(w, h);
+      if (long > 1600) { const k = 1600 / long; w = Math.round(w * k); h = Math.round(h * k); }
+      w = Math.max(w, 1); h = Math.max(h, 1);
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      gl.viewport(0, 0, w, h);
+      draw();
+    };
+    new ResizeObserver(resize).observe(hero);
+    new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(hero);
+    resize();
+
+    const frame = now => {
+      requestAnimationFrame(frame);
+      const dt = Math.min((now - last) / 1000, 0.1); last = now;
+      if (reduce.matches || !visible || document.hidden) return;
+      t = (t + dt) % TWO_PI;
+      draw();
+    };
+    requestAnimationFrame(frame);
+  })();
+
 </script>
 <script>
 
