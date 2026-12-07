@@ -10,9 +10,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
 <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/","react":"https://esm.sh/react@18.3.1","react/":"https://esm.sh/react@18.3.1/","react-dom/client":"https://esm.sh/react-dom@18.3.1/client?external=react","@react-spring/web":"https://esm.sh/@react-spring/web@10.1.2?external=react","spring-text-engine":"https://esm.sh/spring-text-engine@0.1.5?external=react,@react-spring/web"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/","react":"https://esm.sh/react@18.3.1","react-dom":"https://esm.sh/react-dom@18.3.1?external=react","react/":"https://esm.sh/react@18.3.1/","react-dom/client":"https://esm.sh/react-dom@18.3.1/client?external=react","@react-spring/web":"https://esm.sh/@react-spring/web@10.1.2?external=react","spring-text-engine":"https://esm.sh/spring-text-engine@0.1.5?external=react,@react-spring/web"}}</script>
 <link rel="preconnect" href="https://esm.sh" crossorigin>
 <link rel="modulepreload" href="https://esm.sh/react@18.3.1" crossorigin>
+<link rel="modulepreload" href="https://esm.sh/react-dom@18.3.1?external=react" crossorigin>
 <link rel="modulepreload" href="https://esm.sh/react-dom@18.3.1/client?external=react" crossorigin>
 <link rel="modulepreload" href="https://esm.sh/@react-spring/web@10.1.2?external=react" crossorigin>
 <link rel="modulepreload" href="https://esm.sh/spring-text-engine@0.1.5?external=react,@react-spring/web" crossorigin>
@@ -20,19 +21,35 @@
   // Start loading the heading animation dependencies immediately from the document head.
   const headingDependencies = Promise.all([
     import('react'),
+    import('react-dom'),
     import('react-dom/client'),
     import('spring-text-engine')
-  ]).then(([ReactModule, ReactDOMModule, EngineModule]) => ({
+  ]).then(([ReactModule, ReactDOMCoreModule, ReactDOMModule, EngineModule]) => ({
     React: ReactModule.default,
+    flushSync: ReactDOMCoreModule.flushSync,
     createRoot: ReactDOMModule.createRoot,
     TextEngine: EngineModule.default
   })).catch(error => ({ error }));
 
-  const mountHeroHeading = async () => {
-    const mount = document.getElementById('hero-title-root');
-    if (!mount) return;
+  const heroMount = new Promise(resolve => {
+    const existing = document.getElementById('hero-title-root');
+    if (existing) {
+      resolve(existing);
+      return;
+    }
 
-    const modules = await headingDependencies;
+    const observer = new MutationObserver(() => {
+      const mount = document.getElementById('hero-title-root');
+      if (mount) {
+        observer.disconnect();
+        resolve(mount);
+      }
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+  });
+
+  (async () => {
+    const [modules, mount] = await Promise.all([headingDependencies, heroMount]);
     if (modules.error) {
       mount.style.visibility = 'visible';
       console.warn('Rise Wide heading animation could not load; the static heading remains visible.', modules.error);
@@ -40,33 +57,26 @@
     }
 
     const root = modules.createRoot(mount);
-    root.render(modules.React.createElement(modules.TextEngine, {
-      tag: 'h1',
-      id: 'hero-title',
-      className: 'signal',
-      style: { justifyContent: 'center' },
-      mode: 'once',
-      wordOut: { opacity: 0, y: 36 },
-      wordIn: { opacity: 1, y: 0 },
-      wordConfig: { tension: 170, friction: 24 },
-      wordStagger: 110,
-      'aria-label': 'We turn ideas into visuals that move people.'
-    },
-      'We turn ideas into ',
-      modules.React.createElement('em', { key: 'visuals' }, 'visuals'),
-      ' that move people.'
-    ));
-
-    requestAnimationFrame(() => {
-      mount.style.visibility = 'visible';
+    modules.flushSync(() => {
+      root.render(modules.React.createElement(modules.TextEngine, {
+        tag: 'h1',
+        id: 'hero-title',
+        className: 'signal',
+        style: { justifyContent: 'center' },
+        mode: 'once',
+        wordOut: { opacity: 0, y: 36 },
+        wordIn: { opacity: 1, y: 0 },
+        wordConfig: { tension: 170, friction: 24 },
+        wordStagger: 110,
+        'aria-label': 'We turn ideas into visuals that move people.'
+      },
+        'We turn ideas into ',
+        modules.React.createElement('em', { key: 'visuals' }, 'visuals'),
+        ' that move people.'
+      ));
     });
-  };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountHeroHeading, { once: true });
-  } else {
-    mountHeroHeading();
-  }
+    mount.style.visibility = 'visible';
+  })();
 </script>
 
 <style>
