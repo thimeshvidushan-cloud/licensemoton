@@ -722,36 +722,45 @@ const $ = (s, el=document) => el.querySelector(s);
 const img = (seed, w, h) => `https://picsum.photos/seed/${seed}/${w}/${h}`;
 const waLink = (text, num) => `https://wa.me/${num || CONFIG.CONTACTS[0].num}` + (text ? `?text=${encodeURIComponent(text)}` : "");
 
-document.addEventListener('DOMContentLoaded', async () => {
-  // Prefer the live database portfolio. The embedded list remains a safe fallback
-  // so the public site can still render if the API/database is temporarily unavailable.
+document.addEventListener('DOMContentLoaded', () => {
+  // Fetch the live portfolio in the background; do not delay the first page render.
+  // The embedded portfolio remains visible until the live data is ready.
+  let portfolioPromise = Promise.resolve(false);
   try {
-    const portfolioResponse = await fetch('/api/portfolio', { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(4000) });
-    if (portfolioResponse.ok) {
-      const rows = await portfolioResponse.json();
-      if (Array.isArray(rows)) {
-        PORTFOLIO = rows.map(row => {
-          const mediaUrl = String(row.media_url || '');
-          const isLocalImage = row.media_type === 'image' && /^\/images\/[a-z0-9._-]+$/i.test(mediaUrl);
-          return {
-            id: row.id,
-            title: row.title,
-            cat: row.category,
-            type: row.media_type,
-            video: row.media_type === 'video' ? mediaUrl : undefined,
-            file: isLocalImage ? mediaUrl.slice('/images/'.length) : undefined,
-            imageUrl: row.media_type === 'image' && !isLocalImage ? mediaUrl : undefined,
-            poster: row.poster_url || undefined,
-            ratio: row.aspect_ratio || '1/1',
-            wide: Boolean(row.is_wide)
-          };
-        });
-      }
-    }
+    const timeoutSignal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+      ? AbortSignal.timeout(4000)
+      : undefined;
+    const fetchOptions = { headers: { Accept: 'application/json' } };
+    if (timeoutSignal) fetchOptions.signal = timeoutSignal;
+
+    portfolioPromise = fetch('/api/portfolio', fetchOptions).then(async response => {
+      if (!response.ok) return false;
+      const rows = await response.json();
+      if (!Array.isArray(rows)) return false;
+      PORTFOLIO = rows.map(row => {
+        const mediaUrl = String(row.media_url || '');
+        const isLocalImage = row.media_type === 'image' && /^\\/images\\/[a-z0-9._-]+$/i.test(mediaUrl);
+        return {
+          id: row.id,
+          title: row.title,
+          cat: row.category,
+          type: row.media_type,
+          video: row.media_type === 'video' ? mediaUrl : undefined,
+          file: isLocalImage ? mediaUrl.slice('/images/'.length) : undefined,
+          imageUrl: row.media_type === 'image' && !isLocalImage ? mediaUrl : undefined,
+          poster: row.poster_url || undefined,
+          ratio: row.aspect_ratio || '1/1',
+          wide: Boolean(row.is_wide)
+        };
+      });
+      return true;
+    }).catch(error => {
+      console.warn('Using the built-in portfolio fallback because the database API is unavailable.', error);
+      return false;
+    });
   } catch (error) {
     console.warn('Using the built-in portfolio fallback because the database API is unavailable.', error);
   }
-
   const escapeHTML = value => String(value ?? '').replace(/[&<>\"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[char]));
 
   /* brand + logo */
@@ -803,14 +812,37 @@ document.addEventListener('DOMContentLoaded', async () => {
   /* portfolio */
   /* Cloudinary video support: put  video:"https://res.cloudinary.com/<cloud>/video/upload/v123/name.mp4"  on a PORTFOLIO item.
      Thumbnail is generated from the video automatically; add  poster:"..."  to use your own. */
-  const isCld = u => /res\.cloudinary\.com/.test(u || '');
+  const isCld = u => /res\\.cloudinary\\.com/.test(u || '');
   const cld = (u, t) => u.replace('/upload/', '/upload/' + t + '/');
-  const poster = p => p.poster || (isCld(p.video) ? cld(p.video, 'so_1,w_900,h_900,c_limit,q_auto,f_jpg').replace(/\.\w+$/, '') + '.jpg' : null);
+  const poster = p => p.poster || (isCld(p.video) ? cld(p.video, 'so_1,w_900,h_900,c_limit,q_auto,f_jpg').replace(/\\.\\w+$/, '') + '.jpg' : null);
   const vsrc = p => !p.video ? CONFIG.VIDEO_SAMPLE : isCld(p.video) ? cld(p.video, 'q_auto,f_mp4,w_720,h_720,c_limit') : p.video;
   const vfull = p => isCld(p.video) ? cld(p.video, 'q_auto,f_mp4,w_1080,h_1080,c_limit') : p.video;
-  const cats = ['All', ...new Set(PORTFOLIO.map(p => p.cat))];
-  $('#filters').innerHTML = cats.map((c,i) => `<button class="${i?'':'on'}" data-c="${escapeHTML(c)}">${escapeHTML(c)}</button>`).join('');
   const pf = $('#portfolio');
+
+  const applyPortfolioFilter = (button, replayAnimation = true) => {
+    $('#filters .on')?.classList.remove('on');
+    button.classList.add('on');
+    let k = 0;
+    pf.querySelectorAll('.pf').forEach(card => {
+      const show = button.dataset.c === 'All' || card.dataset.c === button.dataset.c;
+      card.classList.toggle('hide', !show);
+      if (show) {
+        if (replayAnimation) {
+          card.style.animation = 'none';
+          card.offsetHeight;
+          card.style.animation = '';
+        }
+        card.style.setProperty('--k', k++);
+      }
+    });
+  };
+
+  const renderPortfolio = (preserveFilter = false) => {
+    const previousFilter = preserveFilter ? ($('#filters .on')?.dataset.c || 'All') : 'All';
+    const cats = ['All', ...new Set(PORTFOLIO.map(p => p.cat))];
+    const activeFilter = cats.includes(previousFilter) ? previousFilter : 'All';
+    $('#filters').innerHTML = cats.map(c => '<button class="' + (c === activeFilter ? 'on' : '') + '" data-c="' + escapeHTML(c) + '">' + escapeHTML(c) + '</button>').join('');
+
   pf.innerHTML = PORTFOLIO.map((p,i) => {
     const imageSrc = p.imageUrl || (p.file ? 'images/' + p.file : (poster(p) || img(p.seed, p.wide?1200:800, 1000)));
     return `
@@ -838,17 +870,22 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (v.paused) { v.style.opacity = 1; v.play().catch(()=>{}); } else { v.pause(); v.style.opacity = ''; }
     });
   });
-  $('#filters').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    $('#filters .on').classList.remove('on'); b.classList.add('on');
-    let k = 0;
-    pf.querySelectorAll('.pf').forEach(card => {
-      const show = b.dataset.c === 'All' || card.dataset.c === b.dataset.c;
-      card.classList.toggle('hide', !show);
-      if (show) { card.style.animation = 'none'; card.offsetHeight; card.style.animation = ''; card.style.setProperty('--k', k++); }
-    });
-  });
 
+    if (activeFilter !== 'All') {
+      const activeButton = [...$('#filters').querySelectorAll('button')].find(button => button.dataset.c === activeFilter);
+      if (activeButton) applyPortfolioFilter(activeButton, false);
+    }
+  };
+
+  // Show the built-in portfolio immediately, then refresh it after the API responds.
+  renderPortfolio();
+  $('#filters').addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (button) applyPortfolioFilter(button);
+  });
+  portfolioPromise.then(updated => {
+    if (updated) renderPortfolio(true);
+  });
   /* lightbox: click a design to see it full size, or a video to play it with sound */
   const lb = document.createElement('div'); lb.className = 'lb'; lb.hidden = true;
   lb.innerHTML = '<button type="button" class="lb-x" aria-label="Close">&times;</button><img alt=""><video controls playsinline></video><p></p>';
