@@ -204,8 +204,8 @@
             method: 'PATCH',
             body: JSON.stringify({ id, position, company })
           });
-          showMessage($('#reviewsMessage'), 'Reviewer details saved.', 'success');
           await loadReviews();
+          showMessage($('#reviewsMessage'), 'Reviewer details saved.', 'success');
         } catch (error) {
           showMessage($('#reviewsMessage'), error.message);
         } finally {
