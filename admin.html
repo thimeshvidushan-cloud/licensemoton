@@ -17,12 +17,16 @@
     .review-name{font-weight:600;overflow-wrap:anywhere}
     .review-message{margin:7px 0;color:#e5d1c5;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
     .review-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+    .review-detail-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;max-width:620px}
+    .review-detail-field{display:grid;gap:5px;color:var(--muted);font-size:11px}
+    .review-detail-field input{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;background:#0b0908;color:var(--text);padding:9px 10px;font:inherit;font-size:13px;outline:none}
+    .review-detail-field input:focus{border-color:rgba(232,196,138,.65);box-shadow:0 0 0 3px rgba(232,196,138,.1)}
     .review-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
     .review-tag{border:1px solid var(--line);border-radius:999px;padding:4px 8px;color:var(--muted);font-size:11px}
     .review-tag.approved{color:var(--green);border-color:rgba(123,214,160,.3)}
     .review-tag.pending{color:#e8c48a;border-color:rgba(232,196,138,.3)}
     .review-tag.is-hidden{color:#e8b2a7;border-color:rgba(217,85,59,.3)}
-    @media(max-width:720px){.review-item{grid-template-columns:1fr}.review-actions{justify-content:flex-start}.review-actions .btn{flex:1}}
+    @media(max-width:720px){.review-item{grid-template-columns:1fr}.review-detail-fields{grid-template-columns:1fr}.review-actions{justify-content:flex-start}.review-actions .btn{flex:1}}
 
     @media(max-width:720px){.main{padding-top:28px}.hero-row{align-items:start;flex-direction:column}.stats{gap:8px}.stat{padding:14px}.stat strong{font-size:25px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.panel{padding:16px}.panel-head{align-items:flex-start;flex-direction:column}.toolbar{width:100%}.search{width:100%}.item{grid-template-columns:62px minmax(0,1fr)}.thumb{width:62px;height:58px}.item-actions{grid-column:2;justify-content:flex-start}.topbar{height:68px}.pill{display:none}}
   </style>
@@ -160,8 +164,17 @@
               <div class="review-name">${esc(review.name)}</div>
               <p class="review-message">${esc(review.message)}</p>
               <div class="review-meta"><span class="review-tag ${statusClass}">${status}</span><span>${esc(date)}</span></div>
+              <div class="review-detail-fields" aria-label="Reviewer details">
+                <label class="review-detail-field">Job position
+                  <input type="text" data-review-position maxlength="80" placeholder="e.g. Founder" value="${esc(review.position || '')}">
+                </label>
+                <label class="review-detail-field">Company name
+                  <input type="text" data-review-company maxlength="120" placeholder="e.g. UD Technologies" value="${esc(review.company || '')}">
+                </label>
+              </div>
             </div>
             <div class="review-actions">
+              <button class="btn quiet" data-review-action="save-details" type="button">Save details</button>
               <button class="btn primary" data-review-action="${toggleAction}" type="button">${toggleLabel}</button>
               <button class="btn danger" data-review-action="delete" type="button">Delete</button>
             </div>
@@ -176,6 +189,23 @@
           await request('/api/reviews', { method: 'PATCH', body: JSON.stringify({ id, status }) });
           showMessage($('#reviewsMessage'), status === 'approved' ? 'Comment approved and visible on the website.' : status === 'hidden' ? 'Comment hidden from the public website.' : 'Comment moved back to pending.', 'success');
           await loadReviews();
+        } catch (error) {
+          showMessage($('#reviewsMessage'), error.message);
+        } finally {
+          state.reviewBusy = false;
+        }
+      }
+
+      async function saveReviewDetails(id, position, company) {
+        if (state.reviewBusy) return;
+        state.reviewBusy = true;
+        try {
+          await request('/api/reviews', {
+            method: 'PATCH',
+            body: JSON.stringify({ id, position, company })
+          });
+          await loadReviews();
+          showMessage($('#reviewsMessage'), 'Reviewer details saved.', 'success');
         } catch (error) {
           showMessage($('#reviewsMessage'), error.message);
         } finally {
@@ -398,6 +428,11 @@
         if (action === 'approve') updateReview(id, 'approved');
         if (action === 'hide') updateReview(id, 'hidden');
         if (action === 'delete') deleteReview(id);
+        if (action === 'save-details') {
+          const position = row.querySelector('[data-review-position]')?.value.trim() || '';
+          const company = row.querySelector('[data-review-company]')?.value.trim() || '';
+          saveReviewDetails(id, position, company);
+        }
       });
       $('#refreshReviewsBtn').addEventListener('click', loadReviews);
       $('#deleteFromEditorBtn').addEventListener('click', () => state.editingId && deleteItem(state.editingId));
