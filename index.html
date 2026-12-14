@@ -523,8 +523,198 @@ html.fine input,html.fine textarea{cursor:text!important}
 /* Seasonal snowfall overlay: visual-only and never blocks page interaction. */
 #snowfall-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:9999;pointer-events:none;display:block}
 </style>
+<!-- LicenseMotion 24-hour preloader. Set ENABLED = false below to disable it. -->
+<style id="lm-preloader-styles">
+  #lm-preloader {
+    position: fixed;
+    inset: 0;
+    z-index: 10001;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    overflow: hidden;
+    background: radial-gradient(80% 70% at 50% 35%, rgba(198,47,26,.10), transparent 62%), #0d0d0d;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .42s ease, visibility .42s ease;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html.lm-preloader-active #lm-preloader {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  html.lm-preloader-active,
+  html.lm-preloader-active body {
+    overflow: hidden;
+  }
+  #lm-preloader.is-leaving {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .lm-preloader__content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(320px, 86vw);
+    animation: lm-preloader-enter .7s cubic-bezier(.16,1,.3,1) both;
+  }
+  .lm-preloader__wordmark {
+    color: #fff;
+    font-family: 'General Sans', 'Outfit', sans-serif;
+    font-size: clamp(2rem, 7vw, 2.8rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -.065em;
+    white-space: nowrap;
+  }
+  .lm-preloader__wordmark span {
+    background: linear-gradient(100deg, #ffd93d 0%, #ff7a3c 55%, #c62f1a 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+  .lm-preloader__track {
+    position: relative;
+    width: 150px;
+    height: 2px;
+    margin-top: 27px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: rgba(255,255,255,.13);
+  }
+  .lm-preloader__track span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 42%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #ffd93d, #ff7a3c, #c62f1a);
+    animation: lm-preloader-progress 1.15s ease-in-out infinite;
+    transform: translateX(-110%);
+  }
+  .lm-preloader__caption {
+    margin-top: 15px;
+    color: rgba(255,238,222,.52);
+    font-family: 'General Sans', 'Outfit', sans-serif;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: .2em;
+  }
+  .lm-preloader__sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+    white-space: nowrap;
+    border: 0;
+  }
+  @keyframes lm-preloader-enter {
+    from { opacity: 0; transform: translateY(9px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes lm-preloader-progress {
+    0% { transform: translateX(-110%); }
+    65%, 100% { transform: translateX(255%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lm-preloader__content,
+    .lm-preloader__track span {
+      animation: none !important;
+    }
+    #lm-preloader {
+      transition: none;
+    }
+  }
+</style>
+<script id="lm-preloader-bootstrap">
+(() => {
+  "use strict";
+
+  const ENABLED = true; // Change to false to disable the preloader.
+  if (!ENABLED) return;
+
+  const STORAGE_KEY = "lm-preloader-last-shown";
+  const COOLDOWN_MS = 24 * 60 * 60 * 1000;
+  const MIN_VISIBLE_MS = 650;
+  const MAX_WAIT_MS = 2200;
+
+  const now = Date.now();
+  let shouldShow = false;
+
+  // If browser storage is unavailable, skip the loader rather than showing it
+  // on every visit and inconveniencing the visitor.
+  try {
+    const lastShown = Number(window.localStorage.getItem(STORAGE_KEY));
+    const hasValidTimestamp = Number.isFinite(lastShown) && lastShown > 0;
+    if (!hasValidTimestamp || (now >= lastShown && now - lastShown >= COOLDOWN_MS)) {
+      window.localStorage.setItem(STORAGE_KEY, String(now));
+      shouldShow = true;
+    }
+  } catch (_) {
+    shouldShow = false;
+  }
+
+  if (!shouldShow) return;
+
+  const root = document.documentElement;
+  root.classList.add("lm-preloader-active");
+
+  const startedAt = performance.now();
+  let hideScheduled = false;
+  let removed = false;
+
+  function hidePreloader() {
+    if (hideScheduled || removed) return;
+    hideScheduled = true;
+
+    const remaining = Math.max(0, MIN_VISIBLE_MS - (performance.now() - startedAt));
+    window.setTimeout(() => {
+      if (removed) return;
+
+      const loader = document.getElementById("lm-preloader");
+      if (!loader) {
+        root.classList.remove("lm-preloader-active");
+        return;
+      }
+
+      const cleanup = () => {
+        if (removed) return;
+        removed = true;
+        root.classList.remove("lm-preloader-active");
+        loader.remove();
+      };
+
+      loader.classList.add("is-leaving");
+      loader.addEventListener("transitionend", event => {
+        if (event.target === loader && event.propertyName === "opacity") cleanup();
+      }, { once: true });
+      window.setTimeout(cleanup, 520);
+    }, remaining);
+  }
+
+  document.addEventListener("DOMContentLoaded", hidePreloader, { once: true });
+  // Safety fallback: never keep the page covered because a third-party script
+  // or a non-critical resource takes too long to finish.
+  window.setTimeout(hidePreloader, MAX_WAIT_MS);
+})();
+</script>
 </head>
 <body>
+<div id="lm-preloader" role="status" aria-live="polite">
+  <span class="lm-preloader__sr-only">Loading LicenseMotion</span>
+  <div class="lm-preloader__content" aria-hidden="true">
+    <div class="lm-preloader__wordmark">License<span>Motion</span></div>
+    <div class="lm-preloader__track"><span></span></div>
+    <div class="lm-preloader__caption">IMAGINE · DESIGN · CREATE</div>
+  </div>
+</div>
 
 <canvas id="iris-bg" aria-hidden="true"></canvas>
 <canvas id="dotgrid" aria-hidden="true"></canvas>
