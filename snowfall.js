@@ -37,6 +37,16 @@
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const coarsePointer = window.matchMedia("(pointer: coarse)");
+  const smallScreen = window.matchMedia("(max-width: 820px)");
+
+  // Keep the falling-snow canvas desktop-only. The separate snow-cap layers
+  // below continue to be attached on both desktop and mobile.
+  function syncFallingSnowForDevice() {
+    const mobile = coarsePointer.matches || smallScreen.matches;
+    canvas.style.display = mobile ? "none" : "block";
+    if (mobile) stop();
+    else updateMotionPreference();
+  }
 
   let width = 0;
   let height = 0;
@@ -322,12 +332,18 @@
     snowStyle.remove();
     canvas.remove();
     window.removeEventListener("resize", resize);
+    window.removeEventListener("resize", syncFallingSnowForDevice);
     window.removeEventListener("focus", checkSnowExpiry);
     window.removeEventListener("pageshow", checkSnowExpiry);
     document.removeEventListener("visibilitychange", checkSnowExpiry);
     coarsePointer.removeEventListener?.("change", resize);
+    coarsePointer.removeEventListener?.("change", syncFallingSnowForDevice);
+    smallScreen.removeEventListener?.("change", syncFallingSnowForDevice);
     reducedMotion.removeEventListener?.("change", updateMotionPreference);
-    if (!coarsePointer.removeEventListener) coarsePointer.removeListener(resize);
+    if (!coarsePointer.removeEventListener) {
+      coarsePointer.removeListener(resize);
+      coarsePointer.removeListener(syncFallingSnowForDevice);
+    }
     if (!reducedMotion.removeEventListener) reducedMotion.removeListener(updateMotionPreference);
   }
 
@@ -410,16 +426,19 @@
       disableSeasonalSnow();
       return;
     }
-    if (reducedMotion.matches) stop();
+    if (coarsePointer.matches || smallScreen.matches || reducedMotion.matches) stop();
     else start();
   }
 
   resize();
-  updateMotionPreference();
+  syncFallingSnowForDevice();
   checkSnowExpiry();
 
   window.addEventListener("resize", resize, { passive: true });
+  window.addEventListener("resize", syncFallingSnowForDevice, { passive: true });
   coarsePointer.addEventListener?.("change", resize);
+  coarsePointer.addEventListener?.("change", syncFallingSnowForDevice);
+  smallScreen.addEventListener?.("change", syncFallingSnowForDevice);
   document.addEventListener("visibilitychange", updateMotionPreference);
   document.addEventListener("visibilitychange", checkSnowExpiry);
   window.addEventListener("focus", checkSnowExpiry);
