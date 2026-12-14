@@ -211,6 +211,12 @@
   function attachSnowSurface(target) {
     if (!(target instanceof HTMLElement)) return;
 
+    // The audience section styles every descendant span via ".who span".
+    // Use a div for only those snow caps so they do not inherit the pill's own border,
+    // padding, background and radius a second time.
+    const isAudiencePill = target.matches("#who > span") || target.dataset.lmSnowAudience === "true";
+    if (isAudiencePill) target.dataset.lmSnowAudience = "true";
+
     let wrapper = target.parentElement?.classList.contains("snow-surface-wrap")
       ? target.parentElement
       : null;
@@ -245,7 +251,7 @@
 
     let snowCap = wrapper.querySelector(":scope > .snow-cap");
     if (!snowCap) {
-      snowCap = document.createElement("span");
+      snowCap = document.createElement(isAudiencePill ? "div" : "span");
       snowCap.className = "snow-cap";
       snowCap.setAttribute("aria-hidden", "true");
       snowCap.innerHTML = snowCapMarkup;
