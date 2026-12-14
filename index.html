@@ -995,7 +995,7 @@ const $ = (s, el=document) => el.querySelector(s);
 const img = (seed, w, h) => `https://picsum.photos/seed/${seed}/${w}/${h}`;
 const waLink = (text, num) => `https://wa.me/${num || CONFIG.CONTACTS[0].num}` + (text ? `?text=${encodeURIComponent(text)}` : "");
 
-document.addEventListener('DOMContentLoaded', () => {
+(() => {
   // Fetch the live portfolio in the background; do not delay the first page render.
   // The embedded portfolio remains visible until the live data is ready.
   let portfolioPromise = Promise.resolve(false);
@@ -1677,7 +1677,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     document.querySelectorAll('.lg').forEach(setup);
   })();
-});
+})();
 
   /* ===== hero: WebGL2 gradient + fluted glass shader ===== */
   (function heroShader(){
