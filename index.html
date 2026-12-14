@@ -1677,6 +1677,7 @@ const waLink = (text, num) => `https://wa.me/${num || CONFIG.CONTACTS[0].num}` +
     }
     document.querySelectorAll('.lg').forEach(setup);
   })();
+  document.documentElement.classList.add('lm-page-init-ready');
 })();
 
   /* ===== hero: WebGL2 gradient + fluted glass shader ===== */
@@ -2047,6 +2048,31 @@ GradualBlur({
     requestAnimationFrame(tick);
   })();
 })();
+</script>
+<style id="lm-page-startup-fallback-styles">
+  html.lm-page-startup-fallback .rv {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  html.lm-page-startup-fallback .fade-up {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+</style>
+<script>
+/* Fail open only if the main page initializer did not complete. */
+window.setTimeout(() => {
+  const root = document.documentElement;
+  if (root.classList.contains("lm-page-init-ready")) return;
+
+  root.classList.add("lm-page-startup-fallback");
+  document.querySelectorAll(".rv").forEach(element => element.classList.add("in"));
+
+  const heroTitle = document.getElementById("hero-title-root");
+  if (heroTitle) heroTitle.style.visibility = "visible";
+}, 2500);
 </script>
 <script type="module">
 /* Orbloom is pinned to exactly 0.1.0 and wrapped, not vendored or reimplemented. */
