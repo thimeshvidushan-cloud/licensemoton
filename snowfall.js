@@ -104,65 +104,81 @@
   }
 
   function buttonSnowPath(width, height, radius, seed) {
-    const inset = Math.min(1.25, width * 0.012);
-    const r = Math.max(3, Math.min(radius, height / 2, width / 2));
-    const shoulderY = (x) => {
-      const dx = Math.max(0, r - x);
-      return r - Math.sqrt(Math.max(0, r * r - dx * dx));
-    };
+    // Keep the cap on the true flat top segment. For full pills, inset by
+    // the effective corner radius plus a small safety margin.
+    const effectiveRadius = Math.min(radius, height / 2, width / 2);
+    const inset = Math.min(
+      width * 0.32,
+      Math.max(12, effectiveRadius + 1.4)
+    );
+    const startX = inset;
+    const endX = width - inset;
+    const flatWidth = Math.max(0, endX - startX);
 
-    const leftY = shoulderY(inset) + 0.45;
-    const rightY = shoulderY(inset) + 0.45;
-    const flatLeft = r;
-    const flatRight = width - r;
-    const flatWidth = Math.max(1, flatRight - flatLeft);
-    const baseY = Math.min(6.8, Math.max(5.1, height * 0.115));
-    const availableHeight = Math.max(1, height - baseY);
-    const dripDepths = flatWidth > 190
-      ? [6.2, 5.0, 5.4, 6.8]
-      : flatWidth > 105
-        ? [5.5, 6.6]
-        : [5.8];
-    const dripFractions = dripDepths.length === 4
-      ? [0.14, 0.37, 0.65, 0.88]
-      : dripDepths.length === 2
-        ? [0.34, 0.73]
-        : [0.56];
+    // Very short pills have no useful flat shoulder-to-shoulder span.
+    if (flatWidth < 24) return { d: "", height: 0 };
 
-    let d = `M ${inset.toFixed(2)} ${leftY.toFixed(2)}`;
-    d += ` C ${(inset + 4).toFixed(2)} ${(leftY - 1.0).toFixed(2)}, ${(flatLeft - 9).toFixed(2)} 1.7, ${flatLeft.toFixed(2)} 1.35`;
+    const baseY = Math.min(5.8, Math.max(4.6, height * 0.105));
+    const topY = 0.35;
 
-    // Soft puffy top edge. The curve count adapts to the actual flat part of the pill.
-    const puffs = Math.max(2, Math.min(7, Math.round(flatWidth / 58)));
-    const step = flatWidth / puffs;
+    // The two ends are rounded mounds that finish on the same horizontal
+    // baseline. They never travel down the curved pill shoulders.
+    const endRound = Math.min(5.6, Math.max(3.6, flatWidth * 0.075));
+    let d = `M ${(startX + endRound).toFixed(2)} ${baseY.toFixed(2)}`;
+    d += ` C ${(startX + 1.2).toFixed(2)} ${(baseY - 0.15).toFixed(2)}, ${(startX - 0.6).toFixed(2)} ${(baseY - 2.1).toFixed(2)}, ${(startX + 1.9).toFixed(2)} ${(baseY - 3.45).toFixed(2)}`;
+    d += ` C ${(startX + 4.1).toFixed(2)} ${(topY - 0.1).toFixed(2)}, ${(startX + 7.0).toFixed(2)} ${(topY + 0.3).toFixed(2)}, ${(startX + endRound + 2.4).toFixed(2)} ${(topY + 0.7).toFixed(2)}`;
+
+    // A soft, puffed top silhouette made from broad cubic curves.
+    const puffs = Math.max(2, Math.min(6, Math.round(flatWidth / 62)));
+    const puffStart = startX + endRound + 2.4;
+    const puffEnd = endX - endRound - 2.4;
+    const puffSpan = Math.max(1, puffEnd - puffStart);
+    const step = puffSpan / puffs;
+
     for (let i = 0; i < puffs; i++) {
-      const x0 = flatLeft + step * i;
+      const x0 = puffStart + step * i;
       const x1 = x0 + step;
-      const peakY = 0.25 + (Math.sin(seed * 17 + i * 2.1) + 1) * 0.32;
-      const valleyY = 1.0 + (Math.sin(seed * 9 + i * 1.7) + 1) * 0.48;
-      d += ` C ${(x0 + step * 0.2).toFixed(2)} ${(peakY + 0.35).toFixed(2)}, ${(x0 + step * 0.32).toFixed(2)} ${peakY.toFixed(2)}, ${(x0 + step * 0.52).toFixed(2)} ${(peakY + 0.18).toFixed(2)}`;
-      d += ` C ${(x0 + step * 0.72).toFixed(2)} ${(valleyY + 0.8).toFixed(2)}, ${(x1 - step * 0.12).toFixed(2)} ${(valleyY - 0.2).toFixed(2)}, ${x1.toFixed(2)} 1.35`;
+      const lift = 0.12 + (Math.sin(seed * 17 + i * 2.05) + 1) * 0.24;
+      const dip = 1.0 + (Math.sin(seed * 9 + i * 1.63) + 1) * 0.35;
+      d += ` C ${(x0 + step * 0.18).toFixed(2)} ${(topY - 0.05 - lift).toFixed(2)}, ${(x0 + step * 0.36).toFixed(2)} ${(topY - 0.1 - lift).toFixed(2)}, ${(x0 + step * 0.55).toFixed(2)} ${(topY + 0.12).toFixed(2)}`;
+      d += ` C ${(x0 + step * 0.77).toFixed(2)} ${(topY + dip).toFixed(2)}, ${(x1 - step * 0.13).toFixed(2)} ${(topY + dip * 0.42).toFixed(2)}, ${x1.toFixed(2)} ${(topY + 0.55).toFixed(2)}`;
     }
 
-    d += ` C ${(flatRight + 9).toFixed(2)} 1.7, ${(width - inset - 4).toFixed(2)} ${(rightY - 1.0).toFixed(2)}, ${(width - inset).toFixed(2)} ${rightY.toFixed(2)}`;
+    d += ` C ${(endX - endRound - 0.8).toFixed(2)} ${(topY + 0.45).toFixed(2)}, ${(endX - 3.0).toFixed(2)} ${(topY - 0.1).toFixed(2)}, ${(endX - 1.8).toFixed(2)} ${(baseY - 3.45).toFixed(2)}`;
+    d += ` C ${(endX + 0.6).toFixed(2)} ${(baseY - 2.1).toFixed(2)}, ${(endX - 1.2).toFixed(2)} ${(baseY - 0.15).toFixed(2)}, ${(endX - endRound).toFixed(2)} ${baseY.toFixed(2)}`;
 
-    // Follow the right pill shoulder down, then form a softly scalloped underside.
-    d += ` C ${(width - inset + 0.2).toFixed(2)} ${(rightY + 2.5).toFixed(2)}, ${(flatRight + 8).toFixed(2)} ${(baseY - 0.15).toFixed(2)}, ${(flatRight - 1).toFixed(2)} ${baseY.toFixed(2)}`;
+    // Rounded U-shaped melting droplets: broad shoulders, curved bottoms,
+    // and no pointed tips. Keep them shallow so the label stays clear.
+    const dripSpecs = flatWidth > 230
+      ? [
+          { at: 0.22, width: 5.8, depth: 2.8 },
+          { at: 0.49, width: 6.8, depth: 3.7 },
+          { at: 0.76, width: 5.6, depth: 2.9 }
+        ]
+      : flatWidth > 115
+        ? [
+            { at: 0.34, width: 5.8, depth: 3.0 },
+            { at: 0.72, width: 5.4, depth: 2.7 }
+          ]
+        : [{ at: 0.54, width: 5.2, depth: 2.6 }];
 
-    for (let i = dripFractions.length - 1; i >= 0; i--) {
-      const cx = flatLeft + flatWidth * dripFractions[i];
-      const depth = Math.min(dripDepths[i], availableHeight * 0.29);
-      const spread = Math.min(5.6, Math.max(3.8, flatWidth * 0.022));
-      d += ` L ${(cx + spread).toFixed(2)} ${baseY.toFixed(2)}`;
-      d += ` C ${(cx + spread * 0.55).toFixed(2)} ${baseY.toFixed(2)}, ${(cx + 1.9).toFixed(2)} ${(baseY + 1.2).toFixed(2)}, ${(cx + 1.25).toFixed(2)} ${(baseY + depth * 0.68).toFixed(2)}`;
-      d += ` C ${(cx + 0.8).toFixed(2)} ${(baseY + depth + 0.8).toFixed(2)}, ${(cx - 0.9).toFixed(2)} ${(baseY + depth + 0.8).toFixed(2)}, ${(cx - 1.45).toFixed(2)} ${(baseY + depth * 0.68).toFixed(2)}`;
-      d += ` C ${(cx - 2.0).toFixed(2)} ${(baseY + 1.1).toFixed(2)}, ${(cx - spread * 0.5).toFixed(2)} ${baseY.toFixed(2)}, ${(cx - spread).toFixed(2)} ${baseY.toFixed(2)}`;
+    for (let i = dripSpecs.length - 1; i >= 0; i--) {
+      const drip = dripSpecs[i];
+      const cx = startX + flatWidth * drip.at;
+      const half = drip.width / 2;
+      const depth = Math.min(drip.depth, Math.max(1.8, height * 0.085));
+
+      d += ` L ${(cx + half).toFixed(2)} ${baseY.toFixed(2)}`;
+      d += ` C ${(cx + half * 0.48).toFixed(2)} ${baseY.toFixed(2)}, ${(cx + half * 0.62).toFixed(2)} ${(baseY + depth * 0.82).toFixed(2)}, ${cx.toFixed(2)} ${(baseY + depth).toFixed(2)}`;
+      d += ` C ${(cx - half * 0.62).toFixed(2)} ${(baseY + depth * 0.82).toFixed(2)}, ${(cx - half * 0.48).toFixed(2)} ${baseY.toFixed(2)}, ${(cx - half).toFixed(2)} ${baseY.toFixed(2)}`;
     }
 
-    d += ` L ${(flatLeft + 1).toFixed(2)} ${baseY.toFixed(2)}`;
-    d += ` C ${(flatLeft - 8).toFixed(2)} ${(baseY - 0.15).toFixed(2)}, ${(inset - 0.2).toFixed(2)} ${(leftY + 2.5).toFixed(2)}, ${inset.toFixed(2)} ${leftY.toFixed(2)} Z`;
+    d += ` L ${(startX + endRound).toFixed(2)} ${baseY.toFixed(2)} Z`;
 
-    return { d, height: Math.max(leftY, rightY, baseY + Math.max(...dripDepths)) + 1.5 };
+    return {
+      d,
+      height: baseY + Math.max(3.7, ...dripSpecs.map(drip => drip.depth)) + 1.1
+    };
   }
 
   function updateButtonSnow(button, svg) {
@@ -194,12 +210,12 @@
           <stop offset="0%" stop-color="#ffffff"/>
           <stop offset="42%" stop-color="#fbfdff"/>
           <stop offset="76%" stop-color="#e7f1ff"/>
-          <stop offset="100%" stop-color="#d7e9ff"/>
+          <stop offset="100%" stop-color="#d0e4fc"/>
         </linearGradient>
         <linearGradient id="${id}-ice" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#d7e9ff" stop-opacity="0.08"/>
-          <stop offset="52%" stop-color="#d7e9ff" stop-opacity="0.58"/>
-          <stop offset="100%" stop-color="#a9c9ef" stop-opacity="0.94"/>
+          <stop offset="0%" stop-color="#d0e4fc" stop-opacity="0.08"/>
+          <stop offset="52%" stop-color="#d0e4fc" stop-opacity="0.58"/>
+          <stop offset="100%" stop-color="#b8d7fa" stop-opacity="0.94"/>
         </linearGradient>
         <linearGradient id="${id}-shine" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
