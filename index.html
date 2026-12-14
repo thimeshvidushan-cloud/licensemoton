@@ -519,12 +519,16 @@ html.fine input,html.fine textarea{cursor:text!important}
 .lb.isvid video{display:block}
 .lb.isvid img{display:none}
 .pf.vid{cursor:pointer}
+
+/* Seasonal snowfall overlay: visual-only and never blocks page interaction. */
+#snowfall-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:9999;pointer-events:none;display:block}
 </style>
 </head>
 <body>
 
 <canvas id="iris-bg" aria-hidden="true"></canvas>
 <canvas id="dotgrid" aria-hidden="true"></canvas>
+<canvas id="snowfall-canvas" aria-hidden="true"></canvas>
 
 
 <!-- NAV -->
@@ -2618,6 +2622,7 @@ class ParticleStudio {
   requestAnimationFrame(tick);
 })();
 </script>
+  <script src="./snowfall.js" defer></script>
   <script src="https://licensemotion-ai-standalone.thimeshvidushan23.workers.dev/embed.js?v=20261214-popup-fix2" defer></script>
 </body>
 </html>
