@@ -87,7 +87,6 @@
       flakes.length = desiredCount;
     }
 
-    measureSnowCaps(performance.now(), true);
   }
 
   // Static 3D snow caps on visual CTA buttons only.
