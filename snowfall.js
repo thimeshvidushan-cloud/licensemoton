@@ -89,17 +89,49 @@
 
   }
 
-  // Snow caps sit above the button as siblings inside an overflow-visible wrapper.
-  // This keeps the CTA's own overflow:hidden background/glow intact without clipping snow.
-  const buttonSnowSelector = ".btn";
+  // Seasonal expiry: 31 Dec 2026, 11:00 PM Sri Lanka time (Asia/Colombo, UTC+05:30).
+  // Comparing UTC timestamps makes this independent of the visitor's device timezone.
+  const SNOW_EXPIRY_AT_UTC = Date.UTC(2026, 11, 31, 17, 30, 0);
+
+  function unwrapSnowDecorations() {
+    document.querySelectorAll(".snow-surface-wrap, .snow-button-wrap").forEach(wrapper => {
+      const target = wrapper.querySelector(":scope > .snow-surface-target, :scope > .btn");
+      if (target && wrapper.parentNode) {
+        target.classList.remove("snow-surface-target");
+        wrapper.parentNode.insertBefore(target, wrapper);
+      }
+      wrapper.remove();
+    });
+    document.getElementById("lm-button-snow-styles")?.remove();
+  }
+
+  if (Date.now() >= SNOW_EXPIRY_AT_UTC) {
+    unwrapSnowDecorations();
+    canvas.remove();
+    return;
+  }
+
+  // Snow caps are attached to buttons and selected glass UI surfaces only.
+  // Fields/contact cards shown in the supplied screenshots are included.
+  const snowSurfaceSelector = [
+    ".btn",
+    ".tagline",
+    "#who > span",
+    "#inquiry input",
+    "#inquiry textarea",
+    "#inquiry .gsel-btn",
+    ".contact-info a.line.num"
+  ].join(", ");
+
   const snowStyle = document.createElement("style");
   snowStyle.id = "lm-button-snow-styles";
   snowStyle.textContent = `
-    .snow-button-wrap {
+    .snow-surface-wrap {
       position: relative;
       display: inline-flex;
       width: max-content;
       max-width: 100%;
+      min-width: 0;
       flex: 0 0 auto;
       align-items: stretch;
       justify-content: center;
@@ -109,21 +141,24 @@
       overflow: visible !important;
       isolation: isolate;
     }
-    .snow-button-wrap--full {
-      display: flex;
+    .snow-surface-wrap--wide {
+      display: block;
       width: 100%;
       max-width: 100%;
-      flex: 1 1 100%;
+      min-width: 0;
+      flex: 0 0 100%;
       justify-self: stretch;
     }
-    .snow-button-wrap > .btn {
-      flex: 0 0 auto;
-      max-width: 100%;
-    }
-    .snow-button-wrap--full > .btn {
+    .snow-surface-wrap--wide > .snow-surface-target {
       width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
     }
-    .snow-button-wrap > .snow-cap {
+    .snow-surface-wrap > .snow-surface-target {
+      position: relative;
+      min-width: 0;
+    }
+    .snow-surface-wrap > .snow-cap {
       position: absolute;
       top: -15px;
       left: var(--snow-cap-inset, 24px);
@@ -137,33 +172,25 @@
       z-index: 20;
       filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.35));
       transition: transform .45s var(--ease, ease);
-      transform-origin: center calc(15px + var(--snow-button-height, 60px) / 2);
+      transform-origin: center calc(15px + var(--snow-surface-height, 60px) / 2);
     }
-    .snow-button-wrap > .snow-cap svg {
+    .snow-surface-wrap > .snow-cap svg {
       width: 100%;
       height: 100%;
       display: block;
       overflow: visible;
       pointer-events: none;
     }
-    .snow-button-wrap:has(> .btn:hover) > .snow-cap {
+    .snow-surface-wrap:has(> .snow-surface-target:hover) > .snow-cap {
       transform: translateY(-2px);
     }
-    .snow-button-wrap:has(> .btn.orb-btn:hover) > .snow-cap {
-      transform: translateY(-2px) scale(1.03);
-    }
-    .snow-button-wrap:has(> .nav-cta:hover) > .snow-cap {
-      transform: translateY(-1px);
-    }
-    .snow-button-wrap:has(> .btn:active) > .snow-cap {
+    .snow-surface-wrap:has(> .snow-surface-target:active) > .snow-cap {
       transform: none;
-    }
-    .snow-button-wrap:has(> .btn.orb-btn:active) > .snow-cap {
-      transform: scale(.97);
     }
   `;
   document.head.appendChild(snowStyle);
 
+  // Same illustrated snow cap used on the existing CTA buttons.
   const snowCapMarkup = `
     <svg viewBox="0 0 240 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
       <path
@@ -181,40 +208,43 @@
     </svg>
   `;
 
-  function attachButtonSnow(button) {
-    if (!(button instanceof HTMLElement)) return;
+  function attachSnowSurface(target) {
+    if (!(target instanceof HTMLElement)) return;
 
-    let wrapper = button.parentElement?.classList.contains("snow-button-wrap")
-      ? button.parentElement
+    let wrapper = target.parentElement?.classList.contains("snow-surface-wrap")
+      ? target.parentElement
       : null;
 
     if (!wrapper) {
-      // Preserve the original CTA width/height and responsive full-width buttons.
-      const rect = button.getBoundingClientRect();
-      const parent = button.parentElement;
+      const rect = target.getBoundingClientRect();
+      if (rect.width < 48 || rect.height < 28) return;
+
+      const parent = target.parentElement;
       const parentWidth = parent ? parent.clientWidth : 0;
-      const fillsParent = parentWidth > 0 && rect.width >= parentWidth - 2;
-      const buttonStyle = window.getComputedStyle(button);
-      const radius = parseFloat(buttonStyle.borderTopLeftRadius) || rect.height / 2;
+      const computed = window.getComputedStyle(target);
+      const borderRadius = parseFloat(computed.borderTopLeftRadius) || 0;
+      const isField = target.matches("#inquiry input, #inquiry textarea, #inquiry .gsel-btn");
+      const isContactCard = target.matches(".contact-info a.line.num");
+      const isPill = target.matches(".btn, .tagline, #who > span");
+      const isRoundedSurface = borderRadius >= 8;
 
-      // Only apply the cap to capsule/pill buttons.
-      if (radius < rect.height * 0.38 || rect.width < 48 || rect.height < 28) return;
+      if (!isPill && !isField && !isContactCard) return;
+      if (!isField && !isContactCard && !isRoundedSurface) return;
 
-      wrapper = document.createElement("span");
-      wrapper.className = "snow-button-wrap";
-      if (fillsParent) wrapper.classList.add("snow-button-wrap--full");
+      const fillsParent = isField || isContactCard ||
+        (parentWidth > 0 && rect.width >= parentWidth - 2);
 
-      // Ordinary buttons keep their intrinsic content width. Only buttons that
-      // already fill their parent receive the explicit full-width wrapper class.
-      button.parentNode.insertBefore(wrapper, button);
-      wrapper.appendChild(button);
+      wrapper = document.createElement("div");
+      wrapper.className = "snow-surface-wrap";
+      if (fillsParent) wrapper.classList.add("snow-surface-wrap--wide");
+
+      target.parentNode.insertBefore(wrapper, target);
+      wrapper.appendChild(target);
+      target.classList.add("snow-surface-target");
     }
 
     let snowCap = wrapper.querySelector(":scope > .snow-cap");
     if (!snowCap) {
-      // Remove legacy SVGs that were previously placed inside the clipped button.
-      button.querySelectorAll(":scope > svg[data-lm-snow-cap]").forEach(node => node.remove());
-
       snowCap = document.createElement("span");
       snowCap.className = "snow-cap";
       snowCap.setAttribute("aria-hidden", "true");
@@ -223,47 +253,95 @@
     }
 
     function sizeSnowCap() {
-      const width = button.offsetWidth;
-      const height = button.offsetHeight;
+      const width = target.offsetWidth;
+      const height = target.offsetHeight;
       if (!width || !height) return;
 
-      const computed = window.getComputedStyle(button);
+      const computed = window.getComputedStyle(target);
       const rawRadius = parseFloat(computed.borderTopLeftRadius) || height / 2;
       const radius = Math.min(rawRadius, height / 2, width / 2);
-      // Stay just inside the flat section before either rounded pill shoulder starts.
-      const inset = Math.min(width * 0.3, Math.max(20, radius + 1.5));
+      const inset = Math.min(width * 0.3, Math.max(13, radius + 1.5));
 
       wrapper.style.setProperty("--snow-cap-inset", `${inset.toFixed(2)}px`);
-      wrapper.style.setProperty("--snow-button-height", `${height}px`);
+      wrapper.style.setProperty("--snow-surface-height", `${height}px`);
     }
 
     sizeSnowCap();
 
-    if ("ResizeObserver" in window && !wrapper.dataset.snowObserved) {
+    if ("ResizeObserver" in window && !wrapper.__lmSnowResizeObserver) {
       const observer = new ResizeObserver(sizeSnowCap);
-      observer.observe(button);
-      wrapper.dataset.snowObserved = "true";
+      observer.observe(target);
+      wrapper.__lmSnowResizeObserver = observer;
     }
   }
 
-  function mountButtonSnowCaps(root = document) {
-    if (root instanceof Element && root.matches(buttonSnowSelector)) attachButtonSnow(root);
-    root.querySelectorAll?.(buttonSnowSelector).forEach(attachButtonSnow);
+  function mountSnowSurfaces(root = document) {
+    if (root instanceof Element && root.matches(snowSurfaceSelector)) attachSnowSurface(root);
+    root.querySelectorAll?.(snowSurfaceSelector).forEach(attachSnowSurface);
   }
 
-  mountButtonSnowCaps();
+  mountSnowSurfaces();
 
-  // Attach caps to CTA buttons created later by the existing website scripts.
-  const buttonSnowMutationObserver = new MutationObserver(records => {
+  // Observe dynamic audience pills, custom selects and contact-number cards.
+  const snowSurfaceMutationObserver = new MutationObserver(records => {
     for (const record of records) {
       for (const node of record.addedNodes) {
-        if (node.nodeType === Node.ELEMENT_NODE) mountButtonSnowCaps(node);
+        if (node.nodeType === Node.ELEMENT_NODE) mountSnowSurfaces(node);
       }
     }
   });
-  buttonSnowMutationObserver.observe(document.body, { childList: true, subtree: true });
+  snowSurfaceMutationObserver.observe(document.body, { childList: true, subtree: true });
+
+  let expiryTimer = 0;
+  let seasonalSnowDisabled = false;
+
+  function disableSeasonalSnow() {
+    if (seasonalSnowDisabled) return;
+    seasonalSnowDisabled = true;
+
+    stop();
+    if (expiryTimer) window.clearTimeout(expiryTimer);
+    snowSurfaceMutationObserver.disconnect();
+
+    document.querySelectorAll(".snow-surface-wrap").forEach(wrapper => {
+      wrapper.__lmSnowResizeObserver?.disconnect();
+      const target = wrapper.querySelector(":scope > .snow-surface-target");
+      if (target && wrapper.parentNode) {
+        target.classList.remove("snow-surface-target");
+        wrapper.parentNode.insertBefore(target, wrapper);
+      }
+      wrapper.remove();
+    });
+
+    snowStyle.remove();
+    canvas.remove();
+    window.removeEventListener("resize", resize);
+    window.removeEventListener("focus", checkSnowExpiry);
+    window.removeEventListener("pageshow", checkSnowExpiry);
+    document.removeEventListener("visibilitychange", checkSnowExpiry);
+    coarsePointer.removeEventListener?.("change", resize);
+    reducedMotion.removeEventListener?.("change", updateMotionPreference);
+    if (!coarsePointer.removeEventListener) coarsePointer.removeListener(resize);
+    if (!reducedMotion.removeEventListener) reducedMotion.removeListener(updateMotionPreference);
+  }
+
+  function checkSnowExpiry() {
+    if (Date.now() >= SNOW_EXPIRY_AT_UTC) {
+      disableSeasonalSnow();
+      return;
+    }
+    if (expiryTimer) window.clearTimeout(expiryTimer);
+    expiryTimer = window.setTimeout(
+      checkSnowExpiry,
+      Math.max(1, SNOW_EXPIRY_AT_UTC - Date.now())
+    );
+  }
 
   function draw(now) {
+    if (Date.now() >= SNOW_EXPIRY_AT_UTC) {
+      disableSeasonalSnow();
+      return;
+    }
     if (!running || document.hidden || reducedMotion.matches) {
       stop();
       return;
@@ -322,16 +400,24 @@
   }
 
   function updateMotionPreference() {
+    if (Date.now() >= SNOW_EXPIRY_AT_UTC) {
+      disableSeasonalSnow();
+      return;
+    }
     if (reducedMotion.matches) stop();
     else start();
   }
 
   resize();
   updateMotionPreference();
+  checkSnowExpiry();
 
   window.addEventListener("resize", resize, { passive: true });
   coarsePointer.addEventListener?.("change", resize);
   document.addEventListener("visibilitychange", updateMotionPreference);
+  document.addEventListener("visibilitychange", checkSnowExpiry);
+  window.addEventListener("focus", checkSnowExpiry);
+  window.addEventListener("pageshow", checkSnowExpiry);
   reducedMotion.addEventListener?.("change", updateMotionPreference);
 
   // Older Safari versions use the legacy MediaQueryList listener API.
