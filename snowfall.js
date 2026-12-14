@@ -98,19 +98,27 @@
     .snow-button-wrap {
       position: relative;
       display: inline-flex;
+      width: max-content;
+      max-width: 100%;
+      flex: 0 0 auto;
       align-items: stretch;
       justify-content: center;
+      justify-self: start;
       vertical-align: middle;
+      box-sizing: border-box;
       overflow: visible !important;
       isolation: isolate;
     }
     .snow-button-wrap--full {
       display: flex;
       width: 100%;
+      max-width: 100%;
       flex: 1 1 100%;
+      justify-self: stretch;
     }
     .snow-button-wrap > .btn {
       flex: 0 0 auto;
+      max-width: 100%;
     }
     .snow-button-wrap--full > .btn {
       width: 100%;
@@ -196,11 +204,8 @@
       wrapper.className = "snow-button-wrap";
       if (fillsParent) wrapper.classList.add("snow-button-wrap--full");
 
-      if (buttonStyle.flexGrow !== "0" || buttonStyle.flexShrink !== "1" || buttonStyle.flexBasis !== "auto") {
-        wrapper.style.flex = buttonStyle.flex;
-      }
-      if (buttonStyle.alignSelf !== "auto") wrapper.style.alignSelf = buttonStyle.alignSelf;
-
+      // Ordinary buttons keep their intrinsic content width. Only buttons that
+      // already fill their parent receive the explicit full-width wrapper class.
       button.parentNode.insertBefore(wrapper, button);
       wrapper.appendChild(button);
     }
