@@ -9,6 +9,9 @@
 
   // Easy seasonal tuning: adjust these values without changing the animation loop.
   const SETTINGS = Object.freeze({
+    enabled: true, // Set to false after Christmas to turn the effect off.
+    speedMultiplier: 1, // Increase or decrease all falling speeds.
+    sizeMultiplier: 1, // Increase or decrease all snowflake sizes.
     densityPerPixel: 18000, // lower = more flakes
     minFlakes: 24,
     maxFlakes: 95,
@@ -26,6 +29,11 @@
     windStrength: 2.2,
     maxDpr: 2
   });
+
+  if (!SETTINGS.enabled) {
+    canvas.style.display = "none";
+    return;
+  }
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const coarsePointer = window.matchMedia("(pointer: coarse)");
@@ -45,7 +53,7 @@
     return {
       x: randomBetween(-12, width + 12),
       y: randomY ? randomBetween(-12, height + 12) : randomBetween(-24, -4),
-      radius: randomBetween(SETTINGS.minSize, SETTINGS.maxSize),
+      radius: randomBetween(SETTINGS.minSize, SETTINGS.maxSize) * SETTINGS.sizeMultiplier,
       opacity: randomBetween(SETTINGS.minOpacity, SETTINGS.maxOpacity),
       fallSpeed: randomBetween(SETTINGS.minFallSpeed, SETTINGS.maxFallSpeed),
       sway: randomBetween(SETTINGS.minSway, SETTINGS.maxSway),
@@ -100,7 +108,7 @@
     for (const flake of flakes) {
       const sway = Math.sin(elapsed * flake.swayFrequency + flake.phase) * flake.sway;
       flake.x += (wind + sway) * delta;
-      flake.y += flake.fallSpeed * delta;
+      flake.y += flake.fallSpeed * SETTINGS.speedMultiplier * delta;
 
       if (flake.y - flake.radius > height) {
         flake.y = -flake.radius - randomBetween(2, 36);
