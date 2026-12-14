@@ -12,6 +12,15 @@
   <style>
     :root{color-scheme:dark;--bg:#0c0b0b;--panel:#151211;--panel2:#1c1714;--line:rgba(255,224,205,.12);--text:#fff0e5;--muted:#b99f90;--accent:#ff7a3c;--gold:#ffd93d;--red:#d9553b;--green:#7bd6a0;--radius:18px;--shadow:0 24px 80px rgba(0,0,0,.38)}
     *{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 85% -10%,rgba(198,47,26,.17),transparent 65%),var(--bg);color:var(--text);font-family:Outfit,Arial,sans-serif;min-height:100vh}button,input,select,textarea{font:inherit}button{cursor:pointer}a{color:inherit}.shell{width:min(1180px,calc(100% - 36px));margin:auto}.topbar{height:78px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{display:flex;align-items:center;gap:12px;font-weight:600;letter-spacing:-.02em}.brand-mark{height:38px;width:38px;border-radius:12px;background:linear-gradient(135deg,var(--gold),var(--accent),#a52b20);display:grid;place-items:center;color:#1b0d07;font-weight:800;font-size:18px}.brand small{display:block;font-weight:400;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-size:9px;margin-top:2px}.top-actions{display:flex;align-items:center;gap:10px}.pill{border:1px solid var(--line);padding:7px 11px;border-radius:999px;color:var(--muted);font-size:12px}.btn{border:1px solid var(--line);background:#211914;color:var(--text);padding:10px 15px;border-radius:999px;font-weight:500;transition:.2s}.btn:hover{transform:translateY(-1px);border-color:rgba(255,122,60,.6)}.btn.primary{background:var(--accent);color:#190d07;border-color:var(--accent);font-weight:700}.btn.quiet{background:transparent}.btn.danger{color:#ffaaa0;border-color:rgba(217,85,59,.35);background:rgba(217,85,59,.08)}.main{padding:42px 0 80px}.eyebrow{font-size:11px;letter-spacing:.19em;text-transform:uppercase;color:var(--accent);font-weight:600}.hero-row{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:28px}.hero-row h1{font-family:'Playfair Display',serif;font-size:clamp(32px,5vw,48px);font-weight:400;line-height:1.05;margin:9px 0}.sub{color:var(--muted);max-width:600px;line-height:1.55}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:28px}.stat,.panel{background:linear-gradient(145deg,rgba(255,255,255,.045),transparent 60%),var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}.stat{padding:19px 21px}.stat strong{font-size:30px;font-weight:500;display:block}.stat span{font-size:12px;color:var(--muted)}.panel{padding:22px;margin-bottom:20px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:17px}.panel-head h2{font-size:17px;font-weight:600;margin:0}.toolbar{display:flex;gap:10px;align-items:center}.search{width:min(300px,45vw)}.field{display:grid;gap:7px}.field label{font-size:12px;color:#d7c1b4;font-weight:500}.field input,.field select,.field textarea,.search{width:100%;background:#0d0c0c;border:1px solid rgba(255,224,205,.16);border-radius:11px;color:var(--text);padding:12px 13px;outline:none}.field input:focus,.field select:focus,.field textarea:focus,.search:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,122,60,.12)}.field textarea{min-height:84px;resize:vertical}.field small,.hint{font-size:11px;color:var(--muted);line-height:1.45}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.field.full{grid-column:1/-1}.upload-box{border:1px dashed rgba(255,122,60,.4);background:rgba(255,122,60,.045);border-radius:13px;padding:15px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}.upload-box input[type=file]{max-width:100%;padding:5px;background:transparent;border:0}.inline-check{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px}.inline-check input{accent-color:var(--accent);width:17px;height:17px}.form-actions{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}.form-actions .right{display:flex;gap:9px}.message{display:none;padding:11px 13px;border-radius:10px;font-size:13px;margin:0 0 15px}.message.show{display:block}.message.error{background:rgba(217,85,59,.12);color:#ffb4a8;border:1px solid rgba(217,85,59,.25)}.message.success{background:rgba(80,180,120,.1);color:#a4e7bd;border:1px solid rgba(80,180,120,.25)}.items{display:grid;gap:10px}.item{display:grid;grid-template-columns:82px minmax(0,1fr) auto;gap:15px;align-items:center;border:1px solid var(--line);background:#100e0d;border-radius:14px;padding:10px}.thumb{width:82px;height:68px;border-radius:9px;overflow:hidden;background:#241a15}.thumb img{width:100%;height:100%;object-fit:cover}.item-title{font-weight:600;overflow-wrap:anywhere}.item-meta{font-size:11px;color:var(--muted);margin-top:5px;display:flex;gap:8px;flex-wrap:wrap}.tag{border:1px solid var(--line);border-radius:999px;padding:3px 7px}.tag.live{color:var(--green);border-color:rgba(123,214,160,.3)}.tag.not-published{color:#e8b2a7;border-color:rgba(217,85,59,.3)}.item-actions{display:flex;gap:7px}.icon-btn{border:1px solid var(--line);background:#1a1512;color:var(--text);border-radius:9px;padding:8px 10px}.icon-btn:hover{border-color:var(--accent)}.empty{border:1px dashed var(--line);padding:35px;text-align:center;border-radius:14px;color:var(--muted)}.notice{font-size:12px;line-height:1.5;color:var(--muted);padding:13px 15px;border-left:2px solid var(--accent);background:rgba(255,122,60,.055);border-radius:0 10px 10px 0;margin-top:14px}.login-wrap{min-height:calc(100vh - 79px);display:grid;place-items:center;padding:35px 0}.login-card{width:min(440px,100%);padding:30px}.login-card h1{font-family:'Playfair Display',serif;font-weight:400;font-size:36px;margin:8px 0}.login-card .field{margin:22px 0 14px}.login-card .btn{width:100%;padding:13px}.hidden{display:none!important}.spinner{display:inline-block;height:14px;width:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes spin{to{transform:rotate(360deg)}}.footer{padding:22px 0 32px;color:#806e64;font-size:11px;border-top:1px solid var(--line)}
+    .experience-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .experience-card{display:grid;gap:11px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#100e0d}
+    .experience-card .inline-check{color:var(--text);font-weight:500}
+    .experience-card .hint{margin:0}
+    .experience-controls{display:grid;grid-template-columns:minmax(0,1fr) 125px;gap:9px}
+    .experience-controls input,.experience-controls select{width:100%;min-width:0;background:#0d0c0c;border:1px solid rgba(255,224,205,.16);border-radius:11px;color:var(--text);padding:11px 12px;outline:none}
+    .experience-controls input:focus,.experience-controls select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,122,60,.12)}
+    .experience-controls input:disabled,.experience-controls select:disabled{opacity:.45;cursor:not-allowed}
+    @media(max-width:720px){.experience-grid{grid-template-columns:1fr}}
     .review-items{display:grid;gap:10px}
     .review-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:15px;align-items:center;border:1px solid var(--line);background:#100e0d;border-radius:14px;padding:14px}
     .review-name{font-weight:600;overflow-wrap:anywhere}
@@ -51,6 +60,41 @@
   <main id="appView" class="shell main hidden">
     <div class="hero-row"><div><div class="eyebrow">Content control · Live portfolio</div><h1>Manage your work.</h1><p class="sub">Add new projects, update existing work, and control what appears on the LicenseMotion website.</p></div><button id="newItemBtn" class="btn primary" type="button">＋ Add project</button></div>
     <div class="stats"><div class="stat"><strong id="totalCount">0</strong><span>Total projects</span></div><div class="stat"><strong id="videoCount">0</strong><span>Videos</span></div><div class="stat"><strong id="imageCount">0</strong><span>Images</span></div></div>
+
+    <section class="panel" id="siteExperiencePanel">
+      <div class="panel-head">
+        <div><div class="eyebrow">Website experience</div><h2>Loading screen & seasonal effects</h2></div>
+      </div>
+      <div id="experienceMessage" class="message" role="status"></div>
+      <form id="experienceForm">
+        <div class="experience-grid">
+          <div class="experience-card">
+            <label class="inline-check"><input id="preloaderEnabled" type="checkbox" checked> Enable loading screen</label>
+            <p class="hint">When enabled, visitors see the existing LicenseMotion loading animation according to the repeat rule below.</p>
+            <label for="preloaderInterval">Show again after</label>
+            <div class="experience-controls">
+              <input id="preloaderInterval" type="number" min="1" max="525600" step="1" value="24" required>
+              <select id="preloaderUnit" aria-label="Loading screen repeat interval unit">
+                <option value="1">Minutes</option>
+                <option value="60" selected>Hours</option>
+                <option value="1440">Days</option>
+                <option value="10080">Weeks</option>
+              </select>
+            </div>
+            <label class="inline-check"><input id="preloaderEveryVisit" type="checkbox"> Show on every visit</label>
+            <p class="hint">The repeat interval is remembered separately in each visitor's browser. “Every visit” ignores the interval.</p>
+          </div>
+          <div class="experience-card">
+            <label class="inline-check"><input id="snowEnabled" type="checkbox" checked> Enable snow effects</label>
+            <p class="hint">Controls both falling snow (desktop) and the decorative snow caps (desktop and mobile). Turn it off or on whenever you need.</p>
+          </div>
+        </div>
+        <div class="form-actions">
+          <span class="hint">These settings apply to all website visitors.</span>
+          <div class="right"><button id="saveExperienceBtn" class="btn primary" type="submit">Save website settings</button></div>
+        </div>
+      </form>
+    </section>
 
     <section id="editorPanel" class="panel hidden">
       <div class="panel-head"><div><div class="eyebrow">Project details</div><h2 id="editorTitle">Add a portfolio project</h2></div><button id="closeEditorBtn" class="icon-btn" type="button" aria-label="Close editor">✕</button></div>
@@ -94,7 +138,7 @@
   <script>
     (() => {
       const $ = (selector, root = document) => root.querySelector(selector);
-      const state = { items: [], reviews: [], editingId: null, busy: false, reviewBusy: false };
+      const state = { items: [], reviews: [], editingId: null, busy: false, reviewBusy: false, experienceSettings: null };
       const loginView = $('#loginView'), appView = $('#appView'), editorPanel = $('#editorPanel');
       const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
       const showMessage = (element, message, kind = 'error') => { element.textContent = message; element.className = `message show ${kind}`; };
@@ -112,8 +156,79 @@
       async function checkSession() {
         try {
           const data = await request('/api/auth/session');
-          if (data.authenticated) { showApp(); await Promise.all([loadItems(), loadReviews()]); } else showLogin();
+          if (data.authenticated) { showApp(); await Promise.all([loadItems(), loadReviews(), loadExperienceSettings()]); } else showLogin();
         } catch { showLogin(); }
+      }
+
+      function updateExperienceControls() {
+        const enabled = $('#preloaderEnabled').checked;
+        const everyVisit = $('#preloaderEveryVisit').checked;
+        $('#preloaderInterval').disabled = !enabled || everyVisit;
+        $('#preloaderUnit').disabled = !enabled || everyVisit;
+        $('#preloaderEveryVisit').disabled = !enabled;
+      }
+
+      function setRepeatInterval(totalMinutes) {
+        const units = [10080, 1440, 60, 1];
+        const unit = units.find(value => totalMinutes > 0 && totalMinutes % value === 0) || 1;
+        $('#preloaderInterval').value = String(totalMinutes > 0 ? totalMinutes / unit : 1);
+        $('#preloaderUnit').value = String(unit);
+        $('#preloaderEveryVisit').checked = totalMinutes === 0;
+        updateExperienceControls();
+      }
+
+      async function loadExperienceSettings() {
+        const button = $('#saveExperienceBtn');
+        button.disabled = true;
+        try {
+          const data = await request('/api/site-settings?admin=1');
+          const settings = data.settings || {};
+          state.experienceSettings = settings;
+          $('#preloaderEnabled').checked = settings.preloader_enabled !== false;
+          setRepeatInterval(Number.isInteger(settings.preloader_interval_minutes) ? settings.preloader_interval_minutes : 1440);
+          $('#snowEnabled').checked = settings.snow_enabled !== false;
+          hideMessage($('#experienceMessage'));
+          button.disabled = false;
+        } catch (error) {
+          showMessage($('#experienceMessage'), error.message);
+          button.disabled = false;
+        }
+      }
+
+      async function saveExperienceSettings(event) {
+        event.preventDefault();
+        const button = $('#saveExperienceBtn');
+        const intervalValue = Number($('#preloaderInterval').value);
+        const unitMinutes = Number($('#preloaderUnit').value);
+        const intervalMinutes = $('#preloaderEveryVisit').checked ? 0 : intervalValue * unitMinutes;
+        if (!$('#preloaderEveryVisit').checked &&
+            (!Number.isInteger(intervalValue) || intervalValue < 1 || !Number.isInteger(unitMinutes) ||
+             intervalMinutes > 525600)) {
+          showMessage($('#experienceMessage'), 'Choose a valid repeat interval. The maximum is one year.');
+          return;
+        }
+
+        const settings = {
+          preloader_enabled: $('#preloaderEnabled').checked,
+          preloader_interval_minutes: intervalMinutes,
+          snow_enabled: $('#snowEnabled').checked
+        };
+        button.dataset.original = 'Save website settings';
+        setBusy(button, true, 'Saving settings…');
+        try {
+          const data = await request('/api/site-settings', {
+            method: 'PUT',
+            body: JSON.stringify(settings)
+          });
+          state.experienceSettings = data.settings || settings;
+          try { localStorage.setItem('lm-site-experience-settings-v1', JSON.stringify(state.experienceSettings)); } catch {}
+          showMessage($('#experienceMessage'), 'Website settings saved. They will apply to visitors on their next page load.', 'success');
+        } catch (error) {
+          showMessage($('#experienceMessage'), error.message);
+        } finally {
+          button.disabled = false;
+          button.textContent = 'Save website settings';
+        }
       }
 
       async function loadItems() {
@@ -381,6 +496,9 @@
         } catch (error) { showMessage($('#listMessage'), error.message); }
       }
 
+      $('#preloaderEnabled').addEventListener('change', updateExperienceControls);
+      $('#preloaderEveryVisit').addEventListener('change', updateExperienceControls);
+      $('#experienceForm').addEventListener('submit', saveExperienceSettings);
       $('#loginForm').addEventListener('submit', async event => {
         event.preventDefault();
         const button = $('#loginBtn');
@@ -389,7 +507,7 @@
         try {
           await request('/api/auth/login', { method: 'POST', body: JSON.stringify({ password: $('#adminPassword').value }) });
           $('#adminPassword').value = '';
-          showApp(); await Promise.all([loadItems(), loadReviews()]);
+          showApp(); await Promise.all([loadItems(), loadReviews(), loadExperienceSettings()]);
         } catch (error) { showMessage($('#loginMessage'), error.message); }
         finally { button.disabled = false; button.textContent = 'Sign in'; }
       });

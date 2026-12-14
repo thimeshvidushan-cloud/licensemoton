@@ -1,4 +1,4 @@
-(() => {
+(async () => {
   "use strict";
 
   const canvas = document.getElementById("snowfall-canvas");
@@ -7,9 +7,26 @@
   const context = canvas.getContext("2d", { alpha: true, desynchronized: true });
   if (!context) return;
 
+  // The private admin workspace controls this effect for every visitor.
+  // If the settings endpoint is temporarily unavailable, preserve the existing enabled default.
+  try {
+    const response = await fetch("/api/site-settings", {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { Accept: "application/json" }
+    });
+    if (response.ok) {
+      const data = await response.json();
+      if (data?.settings?.snow_enabled === false) {
+        canvas.remove();
+        return;
+      }
+    }
+  } catch (_) {}
+
   // Easy seasonal tuning: adjust these values without changing the animation loop.
   const SETTINGS = Object.freeze({
-    enabled: true, // Set to false after Christmas to turn the effect off.
     speedMultiplier: 1, // Increase or decrease all falling speeds.
     sizeMultiplier: 1.08, // Increase or decrease all snowflake sizes.
     densityPerPixel: 9500, // lower = more flakes
@@ -29,11 +46,6 @@
     windStrength: 2.2,
     maxDpr: 2
   });
-
-  if (!SETTINGS.enabled) {
-    canvas.style.display = "none";
-    return;
-  }
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const coarsePointer = window.matchMedia("(pointer: coarse)");
@@ -97,28 +109,6 @@
       flakes.length = desiredCount;
     }
 
-  }
-
-  // Seasonal expiry: 31 Dec 2026, 11:00 PM Sri Lanka time (Asia/Colombo, UTC+05:30).
-  // Comparing UTC timestamps makes this independent of the visitor's device timezone.
-  const SNOW_EXPIRY_AT_UTC = Date.UTC(2026, 11, 31, 17, 30, 0);
-
-  function unwrapSnowDecorations() {
-    document.querySelectorAll(".snow-surface-wrap, .snow-button-wrap").forEach(wrapper => {
-      const target = wrapper.querySelector(":scope > .snow-surface-target, :scope > .btn");
-      if (target && wrapper.parentNode) {
-        target.classList.remove("snow-surface-target");
-        wrapper.parentNode.insertBefore(target, wrapper);
-      }
-      wrapper.remove();
-    });
-    document.getElementById("lm-button-snow-styles")?.remove();
-  }
-
-  if (Date.now() >= SNOW_EXPIRY_AT_UTC) {
-    unwrapSnowDecorations();
-    canvas.remove();
-    return;
   }
 
   // Snow caps are attached to buttons and selected glass UI surfaces only.
@@ -308,62 +298,7 @@
   });
   snowSurfaceMutationObserver.observe(document.body, { childList: true, subtree: true });
 
-  let expiryTimer = 0;
-  let seasonalSnowDisabled = false;
-
-  function disableSeasonalSnow() {
-    if (seasonalSnowDisabled) return;
-    seasonalSnowDisabled = true;
-
-    stop();
-    if (expiryTimer) window.clearTimeout(expiryTimer);
-    snowSurfaceMutationObserver.disconnect();
-
-    document.querySelectorAll(".snow-surface-wrap").forEach(wrapper => {
-      wrapper.__lmSnowResizeObserver?.disconnect();
-      const target = wrapper.querySelector(":scope > .snow-surface-target");
-      if (target && wrapper.parentNode) {
-        target.classList.remove("snow-surface-target");
-        wrapper.parentNode.insertBefore(target, wrapper);
-      }
-      wrapper.remove();
-    });
-
-    snowStyle.remove();
-    canvas.remove();
-    window.removeEventListener("resize", resize);
-    window.removeEventListener("resize", syncFallingSnowForDevice);
-    window.removeEventListener("focus", checkSnowExpiry);
-    window.removeEventListener("pageshow", checkSnowExpiry);
-    document.removeEventListener("visibilitychange", checkSnowExpiry);
-    coarsePointer.removeEventListener?.("change", resize);
-    coarsePointer.removeEventListener?.("change", syncFallingSnowForDevice);
-    smallScreen.removeEventListener?.("change", syncFallingSnowForDevice);
-    reducedMotion.removeEventListener?.("change", updateMotionPreference);
-    if (!coarsePointer.removeEventListener) {
-      coarsePointer.removeListener(resize);
-      coarsePointer.removeListener(syncFallingSnowForDevice);
-    }
-    if (!reducedMotion.removeEventListener) reducedMotion.removeListener(updateMotionPreference);
-  }
-
-  function checkSnowExpiry() {
-    if (Date.now() >= SNOW_EXPIRY_AT_UTC) {
-      disableSeasonalSnow();
-      return;
-    }
-    if (expiryTimer) window.clearTimeout(expiryTimer);
-    expiryTimer = window.setTimeout(
-      checkSnowExpiry,
-      Math.max(1, SNOW_EXPIRY_AT_UTC - Date.now())
-    );
-  }
-
   function draw(now) {
-    if (Date.now() >= SNOW_EXPIRY_AT_UTC) {
-      disableSeasonalSnow();
-      return;
-    }
     if (!running || document.hidden || reducedMotion.matches) {
       stop();
       return;
@@ -422,17 +357,12 @@
   }
 
   function updateMotionPreference() {
-    if (Date.now() >= SNOW_EXPIRY_AT_UTC) {
-      disableSeasonalSnow();
-      return;
-    }
     if (coarsePointer.matches || smallScreen.matches || reducedMotion.matches) stop();
     else start();
   }
 
   resize();
   syncFallingSnowForDevice();
-  checkSnowExpiry();
 
   window.addEventListener("resize", resize, { passive: true });
   window.addEventListener("resize", syncFallingSnowForDevice, { passive: true });
@@ -440,9 +370,6 @@
   coarsePointer.addEventListener?.("change", syncFallingSnowForDevice);
   smallScreen.addEventListener?.("change", syncFallingSnowForDevice);
   document.addEventListener("visibilitychange", updateMotionPreference);
-  document.addEventListener("visibilitychange", checkSnowExpiry);
-  window.addEventListener("focus", checkSnowExpiry);
-  window.addEventListener("pageshow", checkSnowExpiry);
   reducedMotion.addEventListener?.("change", updateMotionPreference);
 
   // Older Safari versions use the legacy MediaQueryList listener API.

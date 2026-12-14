@@ -523,7 +523,7 @@ html.fine input,html.fine textarea{cursor:text!important}
 /* Seasonal snowfall overlay: visual-only and never blocks page interaction. */
 #snowfall-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:9999;pointer-events:none;display:block}
 </style>
-<!-- LicenseMotion 24-hour preloader. Set ENABLED = false below to disable it. -->
+<!-- LicenseMotion loading screen is controlled from the private admin workspace. -->
 <style id="lm-preloader-styles">
   #lm-preloader {
     position: fixed;
@@ -637,60 +637,69 @@ html.fine input,html.fine textarea{cursor:text!important}
 (() => {
   "use strict";
 
-  const ENABLED = true; // Change to false to disable the preloader.
-  if (!ENABLED) return;
-
   const STORAGE_KEY = "lm-preloader-last-shown";
-  const COOLDOWN_MS = 24 * 60 * 60 * 1000;
+  const SETTINGS_CACHE_KEY = "lm-site-experience-settings-v1";
+  const DEFAULT_SETTINGS = {
+    preloader_enabled: true,
+    preloader_interval_minutes: 1440,
+    snow_enabled: true
+  };
   const MIN_VISIBLE_MS = 650;
   const MAX_WAIT_MS = 2200;
+  const SETTINGS_FETCH_TIMEOUT_MS = 1700;
+  const root = document.documentElement;
 
-  const now = Date.now();
-  let shouldShow = false;
-
-  // If browser storage is unavailable, skip the loader rather than showing it
-  // on every visit and inconveniencing the visitor.
+  let storageAvailable = true;
+  let lastShown = 0;
+  let cachedSettings = DEFAULT_SETTINGS;
   try {
-    const lastShown = Number(window.localStorage.getItem(STORAGE_KEY));
-    const hasValidTimestamp = Number.isFinite(lastShown) && lastShown > 0;
-    if (!hasValidTimestamp || (now >= lastShown && now - lastShown >= COOLDOWN_MS)) {
-      window.localStorage.setItem(STORAGE_KEY, String(now));
-      shouldShow = true;
+    const storedTime = Number(window.localStorage.getItem(STORAGE_KEY));
+    lastShown = Number.isFinite(storedTime) && storedTime > 0 ? storedTime : 0;
+    const storedSettings = JSON.parse(window.localStorage.getItem(SETTINGS_CACHE_KEY) || "null");
+    if (storedSettings && typeof storedSettings.preloader_enabled === "boolean" &&
+        Number.isInteger(storedSettings.preloader_interval_minutes) &&
+        storedSettings.preloader_interval_minutes >= 0 &&
+        storedSettings.preloader_interval_minutes <= 525600 &&
+        typeof storedSettings.snow_enabled === "boolean") {
+      cachedSettings = storedSettings;
     }
   } catch (_) {
-    shouldShow = false;
+    storageAvailable = false;
   }
 
-  if (!shouldShow) return;
+  if (!storageAvailable) return;
 
-  const root = document.documentElement;
-  root.classList.add("lm-preloader-active");
-
-  const startedAt = performance.now();
+  let active = false;
+  let finalized = false;
   let hideScheduled = false;
   let removed = false;
+  let domReady = document.readyState !== "loading";
+  let startedAt = 0;
+
+  function shouldShow(settings) {
+    if (!settings.preloader_enabled) return false;
+    const intervalMs = settings.preloader_interval_minutes * 60 * 1000;
+    return intervalMs === 0 || !lastShown || Date.now() < lastShown || Date.now() - lastShown >= intervalMs;
+  }
 
   function hidePreloader() {
-    if (hideScheduled || removed) return;
+    if (!finalized || !active || hideScheduled || removed) return;
     hideScheduled = true;
-
     const remaining = Math.max(0, MIN_VISIBLE_MS - (performance.now() - startedAt));
     window.setTimeout(() => {
       if (removed) return;
-
       const loader = document.getElementById("lm-preloader");
       if (!loader) {
         root.classList.remove("lm-preloader-active");
+        active = false;
         return;
       }
-
       const cleanup = () => {
         if (removed) return;
         removed = true;
         root.classList.remove("lm-preloader-active");
         loader.remove();
       };
-
       loader.classList.add("is-leaving");
       loader.addEventListener("transitionend", event => {
         if (event.target === loader && event.propertyName === "opacity") cleanup();
@@ -699,10 +708,62 @@ html.fine input,html.fine textarea{cursor:text!important}
     }, remaining);
   }
 
-  document.addEventListener("DOMContentLoaded", hidePreloader, { once: true });
-  // Safety fallback: never keep the page covered because a third-party script
-  // or a non-critical resource takes too long to finish.
-  window.setTimeout(hidePreloader, MAX_WAIT_MS);
+  function activatePreloader() {
+    if (active) return;
+    active = true;
+    startedAt = performance.now();
+    root.classList.add("lm-preloader-active");
+    window.setTimeout(() => {
+      if (!finalized) finalize(cachedSettings);
+      else hidePreloader();
+    }, MAX_WAIT_MS);
+  }
+
+  function finalize(settings) {
+    if (finalized) return;
+    finalized = true;
+    try { window.localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(settings)); } catch (_) {}
+
+    if (shouldShow(settings)) {
+      activatePreloader();
+      try { window.localStorage.setItem(STORAGE_KEY, String(Date.now())); } catch (_) {}
+      if (domReady) hidePreloader();
+    } else {
+      active = false;
+      root.classList.remove("lm-preloader-active");
+      document.getElementById("lm-preloader")?.remove();
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    domReady = true;
+    hidePreloader();
+  }, { once: true });
+
+  if (shouldShow(cachedSettings)) activatePreloader();
+
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), SETTINGS_FETCH_TIMEOUT_MS);
+  fetch("/api/site-settings", {
+    method: "GET",
+    credentials: "same-origin",
+    cache: "no-store",
+    headers: { Accept: "application/json" },
+    signal: controller.signal
+  }).then(response => {
+    if (!response.ok) throw new Error("Site settings are unavailable.");
+    return response.json();
+  }).then(data => {
+    const settings = data && data.settings;
+    if (!settings || typeof settings.preloader_enabled !== "boolean" ||
+        !Number.isInteger(settings.preloader_interval_minutes) ||
+        settings.preloader_interval_minutes < 0 ||
+        settings.preloader_interval_minutes > 525600 ||
+        typeof settings.snow_enabled !== "boolean") {
+      throw new Error("Invalid site settings.");
+    }
+    finalize(settings);
+  }).catch(() => finalize(cachedSettings)).finally(() => window.clearTimeout(timeoutId));
 })();
 </script>
 </head>
@@ -2838,7 +2899,7 @@ class ParticleStudio {
   requestAnimationFrame(tick);
 })();
 </script>
-  <script src="./snowfall.js?v=christmas-20261214-mobile-desktop1" defer></script>
+  <script src="./snowfall.js?v=site-experience-controls-20261214-1" defer></script>
   <script src="https://licensemotion-ai-standalone.thimeshvidushan23.workers.dev/embed.js?v=20261214-popup-fix2" defer></script>
 </body>
 </html>
