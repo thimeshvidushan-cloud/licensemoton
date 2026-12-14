@@ -89,151 +89,197 @@
 
   }
 
-  // Static 3D snow caps on visual CTA buttons only.
-  // Their screen position is re-read every frame, so each cap stays attached
-  // to its button during scrolling, resizing and hover transforms.
+  // Inline SVG snow caps attached directly to each pill button.
+  // The SVG is regenerated from the button's measured dimensions, so the cap
+  // follows rounded shoulders and remains attached during scroll/hover/resize.
   const buttonSnowSelector = ".btn";
-  const buttonSnowCache = new WeakMap();
+  const buttonSnowNamespace = "http://www.w3.org/2000/svg";
+  const buttonSnowObservers = new WeakMap();
+  let snowGradientId = 0;
 
-  function isButtonVisible(element) {
-    if (!element.isConnected) return false;
-    if (element.closest("[hidden], [aria-hidden=\"true\"]")) return false;
+  function svgNode(name, attributes = {}) {
+    const node = document.createElementNS(buttonSnowNamespace, name);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
+    return node;
+  }
 
-    for (let node = element; node && node !== document.documentElement; node = node.parentElement) {
-      const style = window.getComputedStyle(node);
-      if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) < 0.035) {
-        return false;
+  function buttonSnowPath(width, height, radius, seed) {
+    const inset = Math.min(1.25, width * 0.012);
+    const r = Math.max(3, Math.min(radius, height / 2, width / 2));
+    const shoulderY = (x) => {
+      const dx = Math.max(0, r - x);
+      return r - Math.sqrt(Math.max(0, r * r - dx * dx));
+    };
+
+    const leftY = shoulderY(inset) + 0.45;
+    const rightY = shoulderY(inset) + 0.45;
+    const flatLeft = r;
+    const flatRight = width - r;
+    const flatWidth = Math.max(1, flatRight - flatLeft);
+    const baseY = Math.min(6.8, Math.max(5.1, height * 0.115));
+    const availableHeight = Math.max(1, height - baseY);
+    const dripDepths = flatWidth > 190
+      ? [6.2, 5.0, 5.4, 6.8]
+      : flatWidth > 105
+        ? [5.5, 6.6]
+        : [5.8];
+    const dripFractions = dripDepths.length === 4
+      ? [0.14, 0.37, 0.65, 0.88]
+      : dripDepths.length === 2
+        ? [0.34, 0.73]
+        : [0.56];
+
+    let d = `M ${inset.toFixed(2)} ${leftY.toFixed(2)}`;
+    d += ` C ${(inset + 4).toFixed(2)} ${(leftY - 1.0).toFixed(2)}, ${(flatLeft - 9).toFixed(2)} 1.7, ${flatLeft.toFixed(2)} 1.35`;
+
+    // Soft puffy top edge. The curve count adapts to the actual flat part of the pill.
+    const puffs = Math.max(2, Math.min(7, Math.round(flatWidth / 58)));
+    const step = flatWidth / puffs;
+    for (let i = 0; i < puffs; i++) {
+      const x0 = flatLeft + step * i;
+      const x1 = x0 + step;
+      const peakY = 0.25 + (Math.sin(seed * 17 + i * 2.1) + 1) * 0.32;
+      const valleyY = 1.0 + (Math.sin(seed * 9 + i * 1.7) + 1) * 0.48;
+      d += ` C ${(x0 + step * 0.2).toFixed(2)} ${(peakY + 0.35).toFixed(2)}, ${(x0 + step * 0.32).toFixed(2)} ${peakY.toFixed(2)}, ${(x0 + step * 0.52).toFixed(2)} ${(peakY + 0.18).toFixed(2)}`;
+      d += ` C ${(x0 + step * 0.72).toFixed(2)} ${(valleyY + 0.8).toFixed(2)}, ${(x1 - step * 0.12).toFixed(2)} ${(valleyY - 0.2).toFixed(2)}, ${x1.toFixed(2)} 1.35`;
+    }
+
+    d += ` C ${(flatRight + 9).toFixed(2)} 1.7, ${(width - inset - 4).toFixed(2)} ${(rightY - 1.0).toFixed(2)}, ${(width - inset).toFixed(2)} ${rightY.toFixed(2)}`;
+
+    // Follow the right pill shoulder down, then form a softly scalloped underside.
+    d += ` C ${(width - inset + 0.2).toFixed(2)} ${(rightY + 2.5).toFixed(2)}, ${(flatRight + 8).toFixed(2)} ${(baseY - 0.15).toFixed(2)}, ${(flatRight - 1).toFixed(2)} ${baseY.toFixed(2)}`;
+
+    for (let i = dripFractions.length - 1; i >= 0; i--) {
+      const cx = flatLeft + flatWidth * dripFractions[i];
+      const depth = Math.min(dripDepths[i], availableHeight * 0.29);
+      const spread = Math.min(5.6, Math.max(3.8, flatWidth * 0.022));
+      d += ` L ${(cx + spread).toFixed(2)} ${baseY.toFixed(2)}`;
+      d += ` C ${(cx + spread * 0.55).toFixed(2)} ${baseY.toFixed(2)}, ${(cx + 1.9).toFixed(2)} ${(baseY + 1.2).toFixed(2)}, ${(cx + 1.25).toFixed(2)} ${(baseY + depth * 0.68).toFixed(2)}`;
+      d += ` C ${(cx + 0.8).toFixed(2)} ${(baseY + depth + 0.8).toFixed(2)}, ${(cx - 0.9).toFixed(2)} ${(baseY + depth + 0.8).toFixed(2)}, ${(cx - 1.45).toFixed(2)} ${(baseY + depth * 0.68).toFixed(2)}`;
+      d += ` C ${(cx - 2.0).toFixed(2)} ${(baseY + 1.1).toFixed(2)}, ${(cx - spread * 0.5).toFixed(2)} ${baseY.toFixed(2)}, ${(cx - spread).toFixed(2)} ${baseY.toFixed(2)}`;
+    }
+
+    d += ` L ${(flatLeft + 1).toFixed(2)} ${baseY.toFixed(2)}`;
+    d += ` C ${(flatLeft - 8).toFixed(2)} ${(baseY - 0.15).toFixed(2)}, ${(inset - 0.2).toFixed(2)} ${(leftY + 2.5).toFixed(2)}, ${inset.toFixed(2)} ${leftY.toFixed(2)} Z`;
+
+    return { d, height: Math.max(leftY, rightY, baseY + Math.max(...dripDepths)) + 1.5 };
+  }
+
+  function updateButtonSnow(button, svg) {
+    if (!button.isConnected) return;
+
+    const rect = button.getBoundingClientRect();
+    if (rect.width < 36 || rect.height < 30) {
+      svg.style.display = "none";
+      return;
+    }
+
+    const computed = window.getComputedStyle(button);
+    const rawRadius = parseFloat(computed.borderTopLeftRadius) || rect.height / 2;
+    const radius = Math.min(rawRadius, rect.height / 2, rect.width / 2);
+    const seed = (rect.width * 0.017 + rect.height * 0.031 + radius * 0.013) % 1;
+    const shape = buttonSnowPath(rect.width, rect.height, radius, seed);
+    const id = `lm-snow-${++snowGradientId}`;
+
+    svg.setAttribute("viewBox", `0 0 ${rect.width.toFixed(2)} ${shape.height.toFixed(2)}`);
+    svg.setAttribute("width", rect.width.toFixed(2));
+    svg.setAttribute("height", shape.height.toFixed(2));
+    svg.style.height = `${shape.height.toFixed(2)}px`;
+    svg.style.display = "";
+
+    // Each cap has its own inline gradients; no external SVG or CSS assets are needed.
+    svg.innerHTML = `
+      <defs>
+        <linearGradient id="${id}-snow" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="42%" stop-color="#fbfdff"/>
+          <stop offset="76%" stop-color="#e7f1ff"/>
+          <stop offset="100%" stop-color="#d7e9ff"/>
+        </linearGradient>
+        <linearGradient id="${id}-ice" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#d7e9ff" stop-opacity="0.08"/>
+          <stop offset="52%" stop-color="#d7e9ff" stop-opacity="0.58"/>
+          <stop offset="100%" stop-color="#a9c9ef" stop-opacity="0.94"/>
+        </linearGradient>
+        <linearGradient id="${id}-shine" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path d="${shape.d}" transform="translate(0 1.15)" fill="#a9c9ef" opacity="0.72"/>
+      <path d="${shape.d}" fill="url(#${id}-snow)" stroke="#eaf4ff" stroke-width="0.55" stroke-linejoin="round"/>
+      <path d="${shape.d}" fill="url(#${id}-ice)" opacity="0.56"/>
+      <path d="${shape.d}" fill="none" stroke="url(#${id}-shine)" stroke-width="1.05" stroke-linecap="round" opacity="0.9"/>
+      <g fill="#ffffff" opacity="0.72">
+        <circle cx="${(rect.width * 0.17).toFixed(2)}" cy="1.8" r="0.62"/>
+        <circle cx="${(rect.width * 0.31).toFixed(2)}" cy="1.15" r="0.42"/>
+        <circle cx="${(rect.width * 0.57).toFixed(2)}" cy="1.75" r="0.5"/>
+        <circle cx="${(rect.width * 0.79).toFixed(2)}" cy="1.3" r="0.44"/>
+        <circle cx="${(rect.width * 0.9).toFixed(2)}" cy="2.0" r="0.58"/>
+      </g>
+    `;
+
+    // Keep the cap entirely inside the pill's horizontal contour.
+    svg.style.left = "0";
+    svg.style.top = "0";
+  }
+
+  function attachButtonSnow(button) {
+    if (!(button instanceof HTMLElement) || button.querySelector(":scope > svg[data-lm-snow-cap]")) return;
+
+    const style = window.getComputedStyle(button);
+    if (style.position === "static") button.style.position = "relative";
+
+    const svg = svgNode("svg", {
+      "data-lm-snow-cap": "true",
+      "aria-hidden": "true",
+      "focusable": "false",
+      "preserveAspectRatio": "none"
+    });
+    svg.style.cssText = [
+      "position:absolute",
+      "left:0",
+      "top:0",
+      "width:100%",
+      "height:18px",
+      "display:block",
+      "overflow:visible",
+      "pointer-events:none",
+      "user-select:none",
+      "-webkit-user-select:none",
+      "z-index:2",
+      "filter:drop-shadow(0 1.5px 1.35px rgba(22,42,68,.27))"
+    ].join(";");
+
+    // Insert before label/icon nodes. The snow occupies only the upper button edge.
+    button.insertBefore(svg, button.firstChild);
+    updateButtonSnow(button, svg);
+
+    if ("ResizeObserver" in window) {
+      const observer = new ResizeObserver(() => updateButtonSnow(button, svg));
+      observer.observe(button);
+      buttonSnowObservers.set(button, observer);
+    }
+  }
+
+  function mountButtonSnowCaps(root = document) {
+    if (root instanceof Element && root.matches(buttonSnowSelector)) attachButtonSnow(root);
+    root.querySelectorAll?.(buttonSnowSelector).forEach(attachButtonSnow);
+  }
+
+  mountButtonSnowCaps();
+
+  // Catch buttons created later by the site's existing dynamic UI.
+  const buttonSnowMutationObserver = new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node.nodeType === Node.ELEMENT_NODE) mountButtonSnowCaps(node);
       }
     }
-    return true;
-  }
+  });
+  buttonSnowMutationObserver.observe(document.body, { childList: true, subtree: true });
 
-  function makeButtonSnowProfile(element, width, height, radius) {
-    const cached = buttonSnowCache.get(element);
-    if (cached && Math.abs(cached.width - width) < 1.5 && Math.abs(cached.height - height) < 1.5) {
-      return cached;
-    }
-
-    const seed = ((width * 17 + height * 31 + radius * 13) % 997) / 997;
-    const profile = {
-      width,
-      height,
-      radius,
-      seed,
-      // Match the cap to the button's real height; keep the snow above the label area.
-      overhang: Math.min(3.2, Math.max(2.1, height * 0.055)),
-      bodyDepth: Math.min(7.6, Math.max(5.2, height * 0.145)),
-      dripDepth: Math.min(10.5, Math.max(7.2, height * 0.205))
-    };
-    buttonSnowCache.set(element, profile);
-    return profile;
-  }
-
-  function traceButtonSnow(ctx, x, top, width, profile, lower = false) {
-    const { overhang, bodyDepth, dripDepth, radius, seed } = profile;
-    const left = x - 2.4;
-    const right = x + width + 2.4;
-    const edgeY = top + 0.8;
-    const endRadius = Math.min(Math.max(5, radius * 0.48), width * 0.16);
-    const depthScale = lower ? 0.72 : 1;
-    const moundDepth = overhang * 1.6 * depthScale;
-    const body = bodyDepth * depthScale;
-    const drip = dripDepth * depthScale;
-
-    ctx.beginPath();
-    ctx.moveTo(left + endRadius, edgeY - overhang * 0.28);
-
-    // Soft, uneven snow mounds across the top edge.
-    const moundCount = Math.max(4, Math.min(10, Math.round(width / 42)));
-    const span = (right - left - endRadius * 2) / moundCount;
-    for (let i = 0; i < moundCount; i++) {
-      const x0 = left + endRadius + span * i;
-      const x1 = x0 + span;
-      const variation = Math.sin(seed * 19 + i * 2.37);
-      const peak = edgeY - moundDepth * (0.72 + 0.22 * variation);
-      ctx.bezierCurveTo(
-        x0 + span * 0.16, peak - overhang * 0.18,
-        x0 + span * 0.63, peak + overhang * 0.22,
-        x1, edgeY - overhang * (0.18 + 0.1 * Math.sin(i * 1.8 + seed))
-      );
-    }
-
-    // Soft overhanging lip at the right corner.
-    ctx.quadraticCurveTo(right + 1.8, edgeY - 0.1, right + 1.4, edgeY + body * 0.45);
-
-    // A few rounded icicle-like drips under the lip, scaled to button width.
-    const dripFractions = width > 270 ? [0.82, 0.58, 0.29] : width > 135 ? [0.72, 0.32] : [0.56];
-    for (const fraction of dripFractions) {
-      const cx = x + width * fraction;
-      const d = drip * (0.72 + 0.13 * Math.sin(seed * 11 + fraction * 17));
-      ctx.quadraticCurveTo(cx + 4.4, edgeY + body * 0.35, cx + 2.2, edgeY + body * 0.68);
-      ctx.bezierCurveTo(cx + 1.0, edgeY + d * 0.55, cx + 1.3, edgeY + d * 0.94, cx, edgeY + d);
-      ctx.bezierCurveTo(cx - 1.8, edgeY + d * 0.94, cx - 1.2, edgeY + body * 0.76, cx - 3.0, edgeY + body * 0.48);
-    }
-
-    ctx.quadraticCurveTo(left - 1.8, edgeY + body * 0.52, left - 1.7, edgeY + body * 0.08);
-    ctx.quadraticCurveTo(left - 1.2, edgeY - 0.8, left + endRadius, edgeY - overhang * 0.28);
-    ctx.closePath();
-  }
-
-  function drawButtonSnowCaps() {
-    const buttons = document.querySelectorAll(buttonSnowSelector);
-    for (const button of buttons) {
-      if (!isButtonVisible(button)) continue;
-
-      const rect = button.getBoundingClientRect();
-      if (rect.width < 34 || rect.height < 30) continue;
-      if (rect.bottom < -14 || rect.top > height + 14 || rect.right < -8 || rect.left > width + 8) continue;
-
-      const computed = window.getComputedStyle(button);
-      const parsedRadius = parseFloat(computed.borderTopLeftRadius) || rect.height * 0.5;
-      const profile = makeButtonSnowProfile(button, rect.width, rect.height, parsedRadius);
-      const x = rect.left;
-      const top = rect.top;
-
-      context.save();
-
-      // Cool shaded underside gives the snow a small raised, 3D edge.
-      context.shadowColor = "rgba(167, 194, 226, 0.34)";
-      context.shadowBlur = 3;
-      context.shadowOffsetY = 1.4;
-      traceButtonSnow(context, x, top + 0.8, rect.width, profile, true);
-      const underside = context.createLinearGradient(0, top, 0, top + profile.dripDepth + 2);
-      underside.addColorStop(0, "rgba(226, 238, 252, 0.96)");
-      underside.addColorStop(0.72, "rgba(185, 208, 235, 0.9)");
-      underside.addColorStop(1, "rgba(143, 174, 211, 0.34)");
-      context.fillStyle = underside;
-      context.fill();
-
-      // Clean white upper surface with a cool blue shaded lower edge.
-      context.shadowColor = "rgba(226, 239, 255, 0.28)";
-      context.shadowBlur = 2.2;
-      context.shadowOffsetY = 0;
-      traceButtonSnow(context, x, top, rect.width, profile, false);
-      const snowFill = context.createLinearGradient(0, top - profile.overhang, 0, top + profile.dripDepth + 1);
-      snowFill.addColorStop(0, "#ffffff");
-      snowFill.addColorStop(0.38, "#f7fbff");
-      snowFill.addColorStop(0.76, "#e5effb");
-      snowFill.addColorStop(1, "#c9daee");
-      context.fillStyle = snowFill;
-      context.fill();
-
-      // Fine icy highlight along the front edge; no flakes are drawn over button text.
-      context.shadowBlur = 0;
-      context.strokeStyle = "rgba(255, 255, 255, 0.72)";
-      context.lineWidth = 0.65;
-      traceButtonSnow(context, x, top - 0.35, rect.width, profile, false);
-      context.stroke();
-
-      context.restore();
-    }
-
-    context.globalAlpha = 1;
-    context.shadowBlur = 0;
-    context.shadowOffsetY = 0;
-  }
-
-    function draw(now) {
+  function draw(now) {
     if (!running || document.hidden || reducedMotion.matches) {
       stop();
       return;
@@ -271,7 +317,6 @@
     context.globalAlpha = 1;
     context.shadowBlur = 0;
 
-    drawButtonSnowCaps();
 
     frameId = window.requestAnimationFrame(draw);
   }
