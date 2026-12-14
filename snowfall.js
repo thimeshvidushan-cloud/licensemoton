@@ -86,6 +86,143 @@
     } else if (flakes.length > desiredCount) {
       flakes.length = desiredCount;
     }
+
+    measureSnowCaps(performance.now(), true);
+  }
+
+  // Small, slowly building snow caps on selected UI surfaces from the supplied references.
+  // These are drawn on the existing transparent canvas, so no page elements are moved or restyled.
+  const snowCapSelectors = [
+    ".tagline",
+    ".nav-cta",
+    ".ctas .btn",
+    ".member .tilt",
+    ".member .chip",
+    ".contact-info .num-list > a",
+    ".contact-info #mail-line",
+    ".f-links a",
+    ".socials a"
+  ];
+
+  let snowCaps = [];
+  let lastSnowCapMeasure = 0;
+
+  function measureSnowCaps(now = performance.now(), force = false) {
+    if (!force && now - lastSnowCapMeasure < 700) return;
+    lastSnowCapMeasure = now;
+
+    const previous = new Map(snowCaps.map(cap => [cap.element, cap]));
+    const elements = new Set();
+    for (const selector of snowCapSelectors) {
+      document.querySelectorAll(selector).forEach(element => elements.add(element));
+    }
+
+    snowCaps = [];
+    for (const element of elements) {
+      const rect = element.getBoundingClientRect();
+      if (rect.width < 18 || rect.height < 12) continue;
+      if (rect.bottom < -8 || rect.top > height + 8 || rect.right < 0 || rect.left > width) continue;
+
+      const oldCap = previous.get(element);
+      const isCard = element.matches(".member .tilt");
+      const isSmall = element.matches(".member .chip, .f-links a, .socials a, .nav-cta");
+      const radiusValue = parseFloat(getComputedStyle(element).borderTopLeftRadius) || (isCard ? 14 : 8);
+
+      snowCaps.push({
+        element,
+        x: rect.left,
+        y: rect.top,
+        width: rect.width,
+        height: rect.height,
+        radius: Math.min(radiusValue, rect.height * 0.22, rect.width * 0.18),
+        targetHeight: isCard ? 4.4 : isSmall ? 2.5 : 3.5,
+        build: oldCap ? oldCap.build : 0,
+        seed: oldCap ? oldCap.seed : Math.sin((snowCaps.length + 1) * 91.73) * 10000
+      });
+    }
+  }
+
+  function drawSnowCaps(delta) {
+    if (!snowCaps.length) return;
+
+    for (const cap of snowCaps) {
+      if (cap.y + cap.height < 0 || cap.y > height || cap.x + cap.width < 0 || cap.x > width) continue;
+
+      // Let the snow gather gradually rather than appearing as a hard white border.
+      cap.build = Math.min(1, cap.build + delta * 0.12);
+      const capHeight = cap.targetHeight * cap.build;
+      if (capHeight < 0.65) continue;
+
+      const x = cap.x;
+      const y = cap.y + 0.25;
+      const w = cap.width;
+      const r = Math.min(cap.radius, w * 0.12);
+      const edgeInset = Math.min(2.5, w * 0.012);
+
+      context.save();
+
+      // Clip the snow to the actual rounded surface, keeping it away from labels and icons.
+      context.beginPath();
+      context.moveTo(x + r, y);
+      context.lineTo(x + w - r, y);
+      context.quadraticCurveTo(x + w, y, x + w, y + r);
+      context.lineTo(x + w, y + cap.height - r);
+      context.quadraticCurveTo(x + w, y + cap.height, x + w - r, y + cap.height);
+      context.lineTo(x + r, y + cap.height);
+      context.quadraticCurveTo(x, y + cap.height, x, y + cap.height - r);
+      context.lineTo(x, y + r);
+      context.quadraticCurveTo(x, y, x + r, y);
+      context.closePath();
+      context.clip();
+
+      const gradient = context.createLinearGradient(0, y, 0, y + capHeight + 1.5);
+      gradient.addColorStop(0, "rgba(255,255,255,0.94)");
+      gradient.addColorStop(0.45, "rgba(239,246,255,0.82)");
+      gradient.addColorStop(1, "rgba(209,225,242,0.18)");
+
+      context.globalAlpha = 0.88;
+      context.fillStyle = gradient;
+      context.shadowColor = "rgba(222,236,255,0.24)";
+      context.shadowBlur = 2;
+
+      const segments = Math.max(5, Math.min(22, Math.round(w / 22)));
+      const startX = x + Math.max(r, edgeInset);
+      const endX = x + w - Math.max(r, edgeInset);
+      const span = Math.max(1, endX - startX);
+
+      context.beginPath();
+      context.moveTo(startX, y + capHeight * 0.66);
+
+      for (let i = 1; i <= segments; i++) {
+        const px = startX + (span * i) / segments;
+        const wave = Math.sin(cap.seed * 0.013 + i * 2.17) * 0.34
+          + Math.sin(cap.seed * 0.007 + i * 4.1) * 0.16;
+        const py = y + capHeight * (0.4 + wave);
+        const previousX = startX + (span * (i - 0.5)) / segments;
+        context.quadraticCurveTo(previousX, py - capHeight * 0.18, px, py);
+      }
+
+      context.lineTo(endX, y + capHeight + 1.2);
+      context.lineTo(startX, y + capHeight + 1.2);
+      context.closePath();
+      context.fill();
+
+      // A few tiny crystalline flecks make the edge feel soft, not like a solid white stripe.
+      context.shadowBlur = 0;
+      context.fillStyle = "rgba(255,255,255,0.82)";
+      for (let i = 0; i < 3; i++) {
+        const amount = (Math.sin(cap.seed + i * 12.31) * 0.5 + 0.5);
+        const gx = startX + span * amount;
+        const gy = y + 0.35 + (Math.sin(cap.seed * 0.3 + i * 8.2) * 0.5 + 0.5) * Math.max(0.4, capHeight * 0.25);
+        context.beginPath();
+        context.arc(gx, gy, 0.35 + (i % 2) * 0.2, 0, Math.PI * 2);
+        context.fill();
+      }
+
+      context.restore();
+    }
+    context.globalAlpha = 1;
+    context.shadowBlur = 0;
   }
 
   function draw(now) {
@@ -125,6 +262,10 @@
 
     context.globalAlpha = 1;
     context.shadowBlur = 0;
+
+    measureSnowCaps(now);
+    drawSnowCaps(delta);
+
     frameId = window.requestAnimationFrame(draw);
   }
 
@@ -141,6 +282,7 @@
     frameId = 0;
     lastTime = 0;
     context.clearRect(0, 0, width, height);
+    snowCaps.forEach(cap => { cap.build = 0; });
   }
 
   function updateMotionPreference() {
@@ -152,6 +294,7 @@
   updateMotionPreference();
 
   window.addEventListener("resize", resize, { passive: true });
+  window.addEventListener("scroll", () => measureSnowCaps(performance.now(), true), { passive: true });
   coarsePointer.addEventListener?.("change", resize);
   document.addEventListener("visibilitychange", updateMotionPreference);
   reducedMotion.addEventListener?.("change", updateMotionPreference);
