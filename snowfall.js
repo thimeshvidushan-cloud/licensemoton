@@ -11,17 +11,17 @@
   const SETTINGS = Object.freeze({
     enabled: true, // Set to false after Christmas to turn the effect off.
     speedMultiplier: 1, // Increase or decrease all falling speeds.
-    sizeMultiplier: 1, // Increase or decrease all snowflake sizes.
-    densityPerPixel: 18000, // lower = more flakes
-    minFlakes: 24,
-    maxFlakes: 95,
-    mobileMaxFlakes: 38,
-    minSize: 0.65,
-    maxSize: 2.25,
-    minFallSpeed: 14, // CSS pixels per second
-    maxFallSpeed: 38,
-    minOpacity: 0.22,
-    maxOpacity: 0.72,
+    sizeMultiplier: 1.08, // Increase or decrease all snowflake sizes.
+    densityPerPixel: 9500, // lower = more flakes
+    minFlakes: 34,
+    maxFlakes: 165,
+    mobileMaxFlakes: 72,
+    minSize: 0.8,
+    maxSize: 2.65,
+    minFallSpeed: 16, // CSS pixels per second
+    maxFallSpeed: 42,
+    minOpacity: 0.32,
+    maxOpacity: 0.86,
     minSway: 3,
     maxSway: 10,
     minSwayFrequency: 0.45,
