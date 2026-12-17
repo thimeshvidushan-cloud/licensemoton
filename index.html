@@ -564,11 +564,11 @@ html.fine input,html.fine textarea{cursor:text!important}
 #svc-grid .svc:nth-child(7){--svc-lean:-7deg}
 #svc-grid .svc:nth-child(8){--svc-lean:-10deg}
 #svc-grid .svc-photo{
-  position:absolute;z-index:0;inset:0;width:100%;height:100%;max-width:none;
+  position:absolute;z-index:0;inset:0 0 auto;width:100%;height:70%;max-width:none;
   display:block;background-color:#100b09;
-  background-image:url('/images/services/services-sprite.webp');
-  background-repeat:no-repeat;background-size:auto 200%;
-  background-position:var(--svc-image-x) var(--svc-image-y);
+  background-image:var(--svc-image);
+  background-repeat:no-repeat;background-size:200% 100%;
+  background-position:var(--svc-image-x) 0%;
   opacity:.91;filter:brightness(.68) saturate(.8) contrast(1.06);
   transform:scale(1.025);
   transition:transform .75s var(--ease),filter .55s ease;
@@ -608,6 +608,7 @@ html.fine input,html.fine textarea{cursor:text!important}
   transition:transform .5s var(--ease),filter .5s ease;
   filter:drop-shadow(0 3px 14px rgba(255,110,50,.16));
 }
+#svc-grid .svc > svg{display:none!important;}
 #svc-grid .svc-copy{
   position:absolute;z-index:4;left:15px;right:40px;bottom:17px;
   transform:translateY(0);transition:transform .45s var(--ease);
@@ -713,7 +714,7 @@ html.fine input,html.fine textarea{cursor:text!important}
   }
   #svc-grid .svc{flex:0 0 230px;max-width:230px;height:350px;border-radius:20px}
   #svc-grid .svc-copy{left:18px;right:42px;bottom:19px}
-  #svc-grid .svc-photo{background-size:400% auto}
+  #svc-grid .svc-photo{background-size:200% 100%}
   #svc-grid .svc h3{font-size:18px}
   #svc-grid .svc p{font-size:11px}
   #svc-controls{width:100%;gap:18px;padding:0 22px;margin-top:2px}
@@ -1347,16 +1348,16 @@ const waLink = (text, num) => `https://wa.me/${num || CONFIG.CONTACTS[0].num}` +
   const mq = SERVICES.map(s => `<span>${s.t}</span>`).join('');
   $('#marquee').innerHTML = mq + mq;
 
-  /* Services photo sprite — one lightweight local WebP image reused across all eight tiles. */
+  /* Exact service visuals cropped from the supplied reference screenshot. */
   const SERVICE_VISUALS = [
-    {category:"Visual identity",alt:"Graphic design workstation with typography and brand layouts",x:"0%",y:"0%"},
-    {category:"Digital presence",alt:"Smartphone displaying social media content and visual posts",x:"33.333%",y:"0%"},
-    {category:"Brand personality",alt:"Premium brand identity stationery and packaging mockups",x:"66.666%",y:"0%"},
-    {category:"Post production",alt:"Video editing workstation with a cinematic timeline",x:"100%",y:"0%"},
-    {category:"Short-form content",alt:"Creator filming a vertical short-form video on a phone",x:"0%",y:"100%"},
-    {category:"Movement & effects",alt:"Abstract amber 3D motion graphics artwork on a monitor",x:"33.333%",y:"100%"},
-    {category:"Brand storytelling",alt:"Professional camera and studio lighting for promotional filming",x:"66.666%",y:"100%"},
-    {category:"Creator content",alt:"YouTube video editing workstation with a video timeline",x:"100%",y:"100%"}
+    {category:"Visual identity",alt:"Graphic design laptop with elegant typography",src:"/images/services/services-pair-1.webp",x:"0%"},
+    {category:"Digital presence",alt:"Smartphone showing social media posts",src:"/images/services/services-pair-1.webp",x:"100%"},
+    {category:"Brand personality",alt:"Premium brand stationery and logo packaging",src:"/images/services/services-pair-2.webp",x:"0%"},
+    {category:"Post production",alt:"Video editing screen with a cinematic timeline",src:"/images/services/services-pair-2.webp",x:"100%"},
+    {category:"Short-form content",alt:"Creator filming a vertical short-form video on a phone",src:"/images/services/services-pair-3.webp",x:"0%"},
+    {category:"Movement & effects",alt:"Amber motion graphics wire mesh visual",src:"/images/services/services-pair-3.webp",x:"100%"},
+    {category:"Brand storytelling",alt:"Professional camera for promotional video production",src:"/images/services/services-pair-4.webp",x:"0%"},
+    {category:"Creator content",alt:"YouTube video editing screen with a red play symbol",src:"/images/services/services-pair-4.webp",x:"100%"}
   ];
   const serviceRail = $('#svc-grid');
   const serviceLeans = [10,7,4,1.5,-1.5,-4,-7,-10];
@@ -1365,7 +1366,7 @@ const waLink = (text, num) => `https://wa.me/${num || CONFIG.CONTACTS[0].num}` +
     return `
       <article class="svc rv" style="--d:${(i%4)*.08};--svc-lean:${serviceLeans[i]}deg"
         tabindex="0" role="button" aria-label="${s.t}" aria-pressed="false" data-service-index="${i}">
-        <div class="svc-photo" role="img" aria-label="${visual.alt}" style="--svc-image-x:${visual.x};--svc-image-y:${visual.y}"></div>
+        <div class="svc-photo" role="img" aria-label="${visual.alt}" style="--svc-image:url('${visual.src}');--svc-image-x:${visual.x}"></div>
         <span class="svc-dim" aria-hidden="true"></span>
         <div class="svc-top"><span class="n">${String(i+1).padStart(2,'0')} / 08</span><span class="svc-dot" aria-hidden="true"></span></div>
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${s.i}</svg>
