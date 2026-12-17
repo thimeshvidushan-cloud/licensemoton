@@ -8,7 +8,6 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/orbloom@0.1.0/src/orb.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://images.unsplash.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
 <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/","react":"https://esm.sh/react@18.3.1","react-dom":"https://esm.sh/react-dom@18.3.1?external=react","react/":"https://esm.sh/react@18.3.1/","react-dom/client":"https://esm.sh/react-dom@18.3.1/client?external=react","@react-spring/web":"https://esm.sh/@react-spring/web@10.1.2?external=react","spring-text-engine":"https://esm.sh/spring-text-engine@0.1.5?external=react,@react-spring/web"}}</script>
@@ -566,7 +565,10 @@ html.fine input,html.fine textarea{cursor:text!important}
 #svc-grid .svc:nth-child(8){--svc-lean:-10deg}
 #svc-grid .svc-photo{
   position:absolute;z-index:0;inset:0;width:100%;height:100%;max-width:none;
-  object-fit:cover;object-position:center;display:block;
+  display:block;background-color:#100b09;
+  background-image:url('/images/services/services-sprite.webp');
+  background-repeat:no-repeat;background-size:auto 200%;
+  background-position:var(--svc-image-x) var(--svc-image-y);
   opacity:.91;filter:brightness(.68) saturate(.8) contrast(1.06);
   transform:scale(1.025);
   transition:transform .75s var(--ease),filter .55s ease;
@@ -711,6 +713,7 @@ html.fine input,html.fine textarea{cursor:text!important}
   }
   #svc-grid .svc{flex:0 0 230px;max-width:230px;height:350px;border-radius:20px}
   #svc-grid .svc-copy{left:18px;right:42px;bottom:19px}
+  #svc-grid .svc-photo{background-size:400% auto}
   #svc-grid .svc h3{font-size:18px}
   #svc-grid .svc p{font-size:11px}
   #svc-controls{width:100%;gap:18px;padding:0 22px;margin-top:2px}
@@ -1052,7 +1055,7 @@ html.fine input,html.fine textarea{cursor:text!important}
       <strong id="svc-current-index" aria-live="polite">06 / 08</strong>
       <div id="svc-progress" role="progressbar" aria-label="Service navigation progress" aria-valuemin="1" aria-valuemax="8" aria-valuenow="6"><span></span></div>
       <button class="svc-nav-btn" id="svc-next" type="button" aria-label="Next service">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6 6-6-6"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
       </button>
     </div>
   </div>
@@ -1344,16 +1347,16 @@ const waLink = (text, num) => `https://wa.me/${num || CONFIG.CONTACTS[0].num}` +
   const mq = SERVICES.map(s => `<span>${s.t}</span>`).join('');
   $('#marquee').innerHTML = mq + mq;
 
-  /* services — image carousel; all card imagery is lazy, responsive WebP from the image CDN */
+  /* Services photo sprite — one lightweight local WebP image reused across all eight tiles. */
   const SERVICE_VISUALS = [
-    {category:"Visual identity",alt:"Graphic designer's workstation with a monitor and visual design tools",src:"https://images.unsplash.com/photo-1626785774625-ddcddc3445e9?auto=format&fit=crop&crop=entropy&fm=webp&q=70&w=520&h=820"},
-    {category:"Digital presence",alt:"Smartphone and laptop used for social media content production",src:"https://images.unsplash.com/photo-1781606989289-c0b535eac348?auto=format&fit=crop&crop=entropy&fm=webp&q=70&w=520&h=820"},
-    {category:"Brand personality",alt:"Creative stationery and materials arranged on a designer's desk",src:"https://images.unsplash.com/photo-1764818958908-d5efcec563d1?auto=format&fit=crop&crop=entropy&fm=webp&q=70&w=520&h=820"},
-    {category:"Post production",alt:"Video editor's monitor showing a professional editing timeline",src:"https://images.unsplash.com/photo-1778052404716-b39eef1f17c6?auto=format&fit=crop&crop=entropy&fm=webp&q=70&w=520&h=820"},
-    {category:"Short-form content",alt:"Smartphone on a tripod recording a creator for short-form video",src:"https://images.unsplash.com/photo-1764162051225-a5fa111c5ce1?auto=format&fit=crop&crop=entropy&fm=webp&q=70&w=520&h=820"},
-    {category:"Movement & effects",alt:"Abstract red 3D computer graphics and motion design artwork",src:"https://images.unsplash.com/photo-1544380904-c686aad2fc40?auto=format&fit=crop&crop=entropy&fm=webp&q=70&w=520&h=820"},
-    {category:"Brand storytelling",alt:"Professional cinema camera and studio lighting on a production set",src:"https://images.unsplash.com/photo-1781127445077-c948a9dd0ca4?auto=format&fit=crop&crop=entropy&fm=webp&q=70&w=520&h=820"},
-    {category:"Creator content",alt:"Dual-monitor creator workstation with a microphone and editing equipment",src:"https://images.unsplash.com/photo-1659083421277-748aceac4943?auto=format&fit=crop&crop=entropy&fm=webp&q=70&w=520&h=820"}
+    {category:"Visual identity",alt:"Graphic design workstation with typography and brand layouts",x:"0%",y:"0%"},
+    {category:"Digital presence",alt:"Smartphone displaying social media content and visual posts",x:"33.333%",y:"0%"},
+    {category:"Brand personality",alt:"Premium brand identity stationery and packaging mockups",x:"66.666%",y:"0%"},
+    {category:"Post production",alt:"Video editing workstation with a cinematic timeline",x:"100%",y:"0%"},
+    {category:"Short-form content",alt:"Creator filming a vertical short-form video on a phone",x:"0%",y:"100%"},
+    {category:"Movement & effects",alt:"Abstract amber 3D motion graphics artwork on a monitor",x:"33.333%",y:"100%"},
+    {category:"Brand storytelling",alt:"Professional camera and studio lighting for promotional filming",x:"66.666%",y:"100%"},
+    {category:"Creator content",alt:"YouTube video editing workstation with a video timeline",x:"100%",y:"100%"}
   ];
   const serviceRail = $('#svc-grid');
   const serviceLeans = [10,7,4,1.5,-1.5,-4,-7,-10];
@@ -1362,7 +1365,7 @@ const waLink = (text, num) => `https://wa.me/${num || CONFIG.CONTACTS[0].num}` +
     return `
       <article class="svc rv" style="--d:${(i%4)*.08};--svc-lean:${serviceLeans[i]}deg"
         tabindex="0" role="button" aria-label="${s.t}" aria-pressed="false" data-service-index="${i}">
-        <img class="svc-photo" src="${visual.src}" alt="${visual.alt}" loading="lazy" decoding="async" width="520" height="820" sizes="(max-width:720px) 230px,(max-width:1250px) 180px,194px">
+        <div class="svc-photo" role="img" aria-label="${visual.alt}" style="--svc-image-x:${visual.x};--svc-image-y:${visual.y}"></div>
         <span class="svc-dim" aria-hidden="true"></span>
         <div class="svc-top"><span class="n">${String(i+1).padStart(2,'0')} / 08</span><span class="svc-dot" aria-hidden="true"></span></div>
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${s.i}</svg>
@@ -1477,7 +1480,6 @@ const waLink = (text, num) => `https://wa.me/${num || CONFIG.CONTACTS[0].num}` +
   },{passive:true});
 
   serviceCardsList.forEach((card,index) => {
-    card.querySelector('.svc-photo').addEventListener('error',event => event.currentTarget.remove(),{once:true});
     card.addEventListener('click',() => activateService(index,true));
     card.addEventListener('focus',() => activateService(index));
     card.addEventListener('keydown',event => {
