@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/orbloom@0.1.0/src/orb.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://images.unsplash.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
 <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/","react":"https://esm.sh/react@18.3.1","react-dom":"https://esm.sh/react-dom@18.3.1?external=react","react/":"https://esm.sh/react@18.3.1/","react-dom/client":"https://esm.sh/react-dom@18.3.1/client?external=react","@react-spring/web":"https://esm.sh/@react-spring/web@10.1.2?external=react","spring-text-engine":"https://esm.sh/spring-text-engine@0.1.5?external=react,@react-spring/web"}}</script>
@@ -522,6 +523,208 @@ html.fine input,html.fine textarea{cursor:text!important}
 
 /* Seasonal snowfall overlay: visual-only and never blocks page interaction. */
 #snowfall-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:9999;pointer-events:none;display:block}
+
+/* ===== LicenseMotion services glass carousel ===== */
+#services .wrap{position:relative}
+#svc-grid.grid-services{
+  position:relative;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;justify-content:center;
+  width:min(1600px,calc(100vw - 72px));max-width:none;
+  margin:1.6rem auto 0;padding:36px 8px 42px;
+  gap:clamp(8px,.8vw,13px);
+  background:transparent;border:0;border-radius:0;overflow:visible;
+  perspective:1500px;transform-style:preserve-3d;isolation:isolate;
+  scroll-snap-type:none;
+}
+#svc-grid.grid-services::before{
+  content:"";position:absolute;z-index:-1;left:50%;top:48%;
+  width:min(900px,78vw);height:430px;transform:translate(-50%,-50%);
+  border-radius:50%;pointer-events:none;
+  background:radial-gradient(ellipse,rgba(255,108,47,.16),rgba(151,43,21,.07) 42%,transparent 72%);
+  filter:blur(24px);
+}
+#svc-grid .svc{
+  --svc-lean:0deg;
+  position:relative;display:flex;flex:1 1 0;flex-direction:column;
+  min-width:0;max-width:194px;height:clamp(290px,25vw,356px);min-height:0;
+  margin:0;padding:0;overflow:hidden;isolation:isolate;
+  border:1px solid rgba(255,238,225,.21);border-radius:20px;
+  background:rgba(12,5,3,.32);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.06),0 18px 42px rgba(0,0,0,.34);
+  transform:perspective(1000px) rotateY(var(--svc-lean)) translateZ(-9px) scale(.96);
+  transform-origin:center center;
+  transition:transform .55s var(--ease),opacity .42s ease,border-color .4s ease,box-shadow .55s var(--ease);
+  cursor:pointer;outline:none;
+}
+#svc-grid .svc:nth-child(1){--svc-lean:10deg}
+#svc-grid .svc:nth-child(2){--svc-lean:7deg}
+#svc-grid .svc:nth-child(3){--svc-lean:4deg}
+#svc-grid .svc:nth-child(4){--svc-lean:1.5deg}
+#svc-grid .svc:nth-child(5){--svc-lean:-1.5deg}
+#svc-grid .svc:nth-child(6){--svc-lean:-4deg}
+#svc-grid .svc:nth-child(7){--svc-lean:-7deg}
+#svc-grid .svc:nth-child(8){--svc-lean:-10deg}
+#svc-grid .svc-photo{
+  position:absolute;z-index:0;inset:0;width:100%;height:100%;max-width:none;
+  object-fit:cover;object-position:center;display:block;
+  opacity:.91;filter:brightness(.68) saturate(.8) contrast(1.06);
+  transform:scale(1.025);
+  transition:transform .75s var(--ease),filter .55s ease;
+}
+#svc-grid .svc::before{
+  content:"";position:absolute;z-index:1;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg,rgba(5,5,5,.16) 0%,rgba(5,5,5,.12) 30%,rgba(5,5,5,.5) 61%,rgba(5,5,5,.94) 100%);
+}
+#svc-grid .svc::after{
+  content:"";position:absolute;z-index:2;inset:0;border-radius:inherit;pointer-events:none;
+  opacity:0;transition:opacity .42s ease;
+  background:linear-gradient(145deg,rgba(255,153,93,.18),transparent 42%,rgba(255,93,42,.13));
+}
+#svc-grid .svc-dim{
+  position:absolute;z-index:2;inset:0;border-radius:inherit;pointer-events:none;
+  opacity:0;transition:opacity .38s ease;
+  background:linear-gradient(150deg,rgba(0,0,0,.26),rgba(0,0,0,.58));
+}
+#svc-grid .svc-top{
+  position:absolute;z-index:4;top:15px;left:15px;right:15px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+#svc-grid .svc .n{
+  margin:0;color:rgba(255,238,225,.76);font-family:'General Sans',sans-serif;
+  font-size:.68rem;font-weight:500;letter-spacing:.14em;line-height:1.2;
+}
+#svc-grid .svc-dot{
+  width:5px;height:5px;flex:0 0 5px;border-radius:50%;
+  background:var(--accent);box-shadow:0 0 10px rgba(255,121,61,.85);opacity:.85;
+}
+#svc-grid .svc svg{
+  position:absolute;z-index:4;top:42%;left:50%;
+  width:42px;height:42px;margin:0;
+  stroke:var(--accent);fill:none;stroke-width:1.45;
+  stroke-linecap:round;stroke-linejoin:round;
+  transform:translate(-50%,-50%);
+  transition:transform .5s var(--ease),filter .5s ease;
+  filter:drop-shadow(0 3px 14px rgba(255,110,50,.16));
+}
+#svc-grid .svc-copy{
+  position:absolute;z-index:4;left:15px;right:40px;bottom:17px;
+  transform:translateY(0);transition:transform .45s var(--ease);
+}
+#svc-grid .svc-kicker{
+  display:block;margin:0 0 7px;color:rgba(255,190,151,.82);
+  font-size:.49rem;font-weight:700;letter-spacing:.16em;line-height:1.35;text-transform:uppercase;
+}
+#svc-grid .svc h3{
+  margin:0;color:#fff7f0;font-family:'General Sans',sans-serif;
+  font-size:clamp(13px,1.08vw,17px);font-weight:600;line-height:1.22;letter-spacing:-.035em;
+}
+#svc-grid .svc p{
+  max-height:0;overflow:hidden;margin:0;color:rgba(245,229,218,.78);
+  font-size:.67rem;line-height:1.48;opacity:0;transform:translateY(7px);
+  transition:opacity .32s ease,transform .42s var(--ease),max-height .42s ease,margin .32s ease;
+}
+#svc-grid .svc-arrow{
+  position:absolute;z-index:4;right:12px;bottom:15px;width:25px;height:25px;
+  display:grid;place-items:center;border:1px solid rgba(255,255,255,.36);border-radius:50%;
+  color:#fff;opacity:0;transform:translateY(7px) rotate(-30deg);
+  transition:opacity .32s ease,transform .4s var(--ease),background .25s ease;
+}
+#svc-grid .svc-arrow svg{
+  position:static;width:12px;height:12px;margin:0;transform:none;stroke:#fff;filter:none;
+}
+#svc-grid .svc.is-active,
+#svc-grid .svc:focus-visible{
+  z-index:8;opacity:1;border-color:rgba(255,157,99,.78);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 28px 58px rgba(0,0,0,.56),0 0 0 1px rgba(255,126,66,.2),0 0 36px rgba(255,102,47,.17);
+  transform:perspective(1000px) translateY(-21px) translateZ(52px) rotateY(0deg) scale(1.075);
+}
+#svc-grid .svc.is-active::after,
+#svc-grid .svc:focus-visible::after{opacity:1}
+#svc-grid .svc.is-active .svc-photo,
+#svc-grid .svc:focus-visible .svc-photo{filter:brightness(.97) saturate(1.06) contrast(1.04);transform:scale(1.085)}
+#svc-grid .svc.is-active .svc-dim,
+#svc-grid .svc:focus-visible .svc-dim{opacity:0}
+#svc-grid .svc.is-active svg,
+#svc-grid .svc:focus-visible svg{transform:translate(-50%,-54%) scale(1.08);filter:drop-shadow(0 5px 18px rgba(255,110,50,.25))}
+#svc-grid .svc.is-active p,
+#svc-grid .svc:focus-visible p{max-height:68px;margin-top:8px;opacity:1;transform:translateY(0)}
+#svc-grid .svc.is-active .svc-arrow,
+#svc-grid .svc:focus-visible .svc-arrow{opacity:1;transform:translateY(0) rotate(0)}
+#svc-grid.has-focus .svc:not(.is-active){
+  opacity:.72;transform:perspective(1000px) rotateY(var(--svc-lean)) translateZ(-24px) scale(.93);
+}
+#svc-grid.has-focus .svc:not(.is-active) .svc-dim{opacity:.58}
+#svc-grid.has-focus .svc.is-active{opacity:1}
+#svc-grid .svc.lg.lg:hover{transform:perspective(1000px) rotateY(var(--svc-lean)) translateZ(-9px) scale(.96)}
+#svc-grid.has-focus .svc:not(.is-active).lg.lg:hover{
+  transform:perspective(1000px) rotateY(var(--svc-lean)) translateZ(-24px) scale(.93);
+}
+#svc-grid.has-focus .svc.is-active.lg.lg:hover{
+  transform:perspective(1000px) translateY(-21px) translateZ(52px) rotateY(0deg) scale(1.075);
+}
+#svc-grid .svc.rv:not(.in){opacity:0;filter:blur(8px)}
+#svc-grid .svc.rv.in{opacity:1;filter:none}
+#svc-grid .svc.is-active.rv.in{filter:none}
+#svc-controls{
+  display:flex;align-items:center;justify-content:center;gap:24px;
+  width:min(600px,100%);margin:2px auto 0;padding:0 12px;
+}
+#svc-current-index{
+  min-width:48px;color:var(--accent);font-family:'General Sans',sans-serif;
+  font-size:.75rem;font-weight:600;letter-spacing:.04em;white-space:nowrap;
+}
+#svc-progress{
+  position:relative;width:164px;height:2px;flex:0 1 164px;overflow:hidden;
+  border-radius:999px;background:rgba(255,255,255,.18);
+}
+#svc-progress span{
+  display:block;width:75%;height:100%;border-radius:inherit;
+  background:linear-gradient(90deg,var(--c1),var(--accent));
+  box-shadow:0 0 12px rgba(255,122,60,.32);transition:width .35s ease;
+}
+#svc-controls .svc-nav-btn{
+  width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;
+  padding:0;border:1px solid rgba(255,255,255,.22);border-radius:50%;
+  color:#f5dfd2;background:rgba(12,5,3,.32);cursor:pointer;
+  transition:color .25s ease,border-color .25s ease,background .25s ease,transform .25s ease;
+}
+#svc-controls .svc-nav-btn svg{width:14px;height:14px;stroke:currentColor}
+#svc-controls .svc-nav-btn.lg.lg:hover{
+  color:#170b06;background:var(--accent);border-color:var(--accent);transform:translateY(-2px) scale(1.03);
+}
+@media(max-width:1250px){
+  #svc-grid.grid-services{
+    width:100vw;max-width:none;justify-content:flex-start;overflow-x:auto;overflow-y:visible;
+    padding:36px calc((100vw - 180px)/2) 42px;gap:13px;
+    scroll-snap-type:x mandatory;scroll-snap-stop:normal;scroll-padding-inline:calc((100vw - 180px)/2);
+    -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;
+  }
+  #svc-grid.grid-services::-webkit-scrollbar{display:none}
+  #svc-grid .svc{flex:0 0 180px;max-width:180px;height:310px;scroll-snap-align:center}
+  #svc-grid.has-focus .svc:not(.is-active){transform:perspective(1000px) rotateY(var(--svc-lean)) scale(.93)}
+}
+@media(max-width:720px){
+  #svc-grid.grid-services{
+    padding:45px calc((100vw - 230px)/2) 48px;gap:13px;
+    scroll-padding-inline:calc((100vw - 230px)/2);scroll-snap-stop:always;
+    scroll-behavior:smooth;touch-action:pan-x pan-y;
+  }
+  #svc-grid .svc{flex:0 0 230px;max-width:230px;height:350px;border-radius:20px}
+  #svc-grid .svc-copy{left:18px;right:42px;bottom:19px}
+  #svc-grid .svc h3{font-size:18px}
+  #svc-grid .svc p{font-size:11px}
+  #svc-controls{width:100%;gap:18px;padding:0 22px;margin-top:2px}
+  #svc-progress{width:140px;flex-basis:140px}
+}
+@media(prefers-reduced-motion:reduce){
+  #svc-grid.grid-services{scroll-behavior:auto!important;scroll-snap-type:none}
+  #svc-grid .svc,#svc-grid .svc-photo,#svc-grid .svc::after,#svc-grid .svc-dim,
+  #svc-grid .svc p,#svc-grid .svc svg,#svc-controls .svc-nav-btn,#svc-progress span{
+    transition:none!important;animation:none!important;
+  }
+  #svc-grid .svc{transform:none!important}
+  #svc-grid .svc-photo{transform:none!important}
+}
 </style>
 <!-- LicenseMotion loading screen is controlled from the private admin workspace. -->
 <style id="lm-preloader-styles">
@@ -842,6 +1045,16 @@ html.fine input,html.fine textarea{cursor:text!important}
       <p class="lead">From a single logo to a full video campaign, we handle the creative so you can focus on your business.</p>
     </div>
     <div class="grid-services" id="svc-grid"></div>
+    <div id="svc-controls" aria-label="Services navigation">
+      <button class="svc-nav-btn" id="svc-prev" type="button" aria-label="Previous service">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <strong id="svc-current-index" aria-live="polite">06 / 08</strong>
+      <div id="svc-progress" role="progressbar" aria-label="Service navigation progress" aria-valuemin="1" aria-valuemax="8" aria-valuenow="6"><span></span></div>
+      <button class="svc-nav-btn" id="svc-next" type="button" aria-label="Next service">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6 6-6-6"/></svg>
+      </button>
+    </div>
   </div>
 </section>
 
@@ -1131,13 +1344,177 @@ const waLink = (text, num) => `https://wa.me/${num || CONFIG.CONTACTS[0].num}` +
   const mq = SERVICES.map(s => `<span>${s.t}</span>`).join('');
   $('#marquee').innerHTML = mq + mq;
 
-  /* services */
-  $('#svc-grid').innerHTML = SERVICES.map((s,i) => `
-    <div class="svc rv" style="--d:${(i%4)*.08}">
-      <div class="n">${String(i+1).padStart(2,'0')}</div>
-      <svg viewBox="0 0 24 24">${s.i}</svg>
-      <h3>${s.t}</h3><p>${s.d}</p>
-    </div>`).join('');
+  /* services — image carousel; all card imagery is lazy, responsive WebP from the image CDN */
+  const SERVICE_VISUALS = [
+    {category:"Visual identity",alt:"Graphic designer's workstation with a monitor and visual design tools",src:"https://images.unsplash.com/photo-1626785774625-ddcddc3445e9?auto=format&fit=crop&crop=entropy&fm=webp&q=70&w=520&h=820"},
+    {category:"Digital presence",alt:"Smartphone and laptop used for social media content production",src:"https://images.unsplash.com/photo-1781606989289-c0b535eac348?auto=format&fit=crop&crop=entropy&fm=webp&q=70&w=520&h=820"},
+    {category:"Brand personality",alt:"Creative stationery and materials arranged on a designer's desk",src:"https://images.unsplash.com/photo-1764818958908-d5efcec563d1?auto=format&fit=crop&crop=entropy&fm=webp&q=70&w=520&h=820"},
+    {category:"Post production",alt:"Video editor's monitor showing a professional editing timeline",src:"https://images.unsplash.com/photo-1778052404716-b39eef1f17c6?auto=format&fit=crop&crop=entropy&fm=webp&q=70&w=520&h=820"},
+    {category:"Short-form content",alt:"Smartphone on a tripod recording a creator for short-form video",src:"https://images.unsplash.com/photo-1764162051225-a5fa111c5ce1?auto=format&fit=crop&crop=entropy&fm=webp&q=70&w=520&h=820"},
+    {category:"Movement & effects",alt:"Abstract red 3D computer graphics and motion design artwork",src:"https://images.unsplash.com/photo-1544380904-c686aad2fc40?auto=format&fit=crop&crop=entropy&fm=webp&q=70&w=520&h=820"},
+    {category:"Brand storytelling",alt:"Professional cinema camera and studio lighting on a production set",src:"https://images.unsplash.com/photo-1781127445077-c948a9dd0ca4?auto=format&fit=crop&crop=entropy&fm=webp&q=70&w=520&h=820"},
+    {category:"Creator content",alt:"Dual-monitor creator workstation with a microphone and editing equipment",src:"https://images.unsplash.com/photo-1659083421277-748aceac4943?auto=format&fit=crop&crop=entropy&fm=webp&q=70&w=520&h=820"}
+  ];
+  const serviceRail = $('#svc-grid');
+  const serviceLeans = [10,7,4,1.5,-1.5,-4,-7,-10];
+  serviceRail.innerHTML = SERVICES.map((s,i) => {
+    const visual = SERVICE_VISUALS[i];
+    return `
+      <article class="svc rv" style="--d:${(i%4)*.08};--svc-lean:${serviceLeans[i]}deg"
+        tabindex="0" role="button" aria-label="${s.t}" aria-pressed="false" data-service-index="${i}">
+        <img class="svc-photo" src="${visual.src}" alt="${visual.alt}" loading="lazy" decoding="async" width="520" height="820" sizes="(max-width:720px) 230px,(max-width:1250px) 180px,194px">
+        <span class="svc-dim" aria-hidden="true"></span>
+        <div class="svc-top"><span class="n">${String(i+1).padStart(2,'0')} / 08</span><span class="svc-dot" aria-hidden="true"></span></div>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${s.i}</svg>
+        <div class="svc-copy">
+          <span class="svc-kicker">${visual.category}</span>
+          <h3>${s.t}</h3>
+          <p>${s.d}</p>
+        </div>
+        <span class="svc-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </span>
+      </article>`;
+  }).join('');
+
+  const serviceCardsList = Array.from(serviceRail.querySelectorAll('.svc'));
+  const serviceIndexReadout = $('#svc-current-index');
+  const serviceProgress = $('#svc-progress');
+  const serviceProgressFill = serviceProgress.querySelector('span');
+  const serviceFinePointer = window.matchMedia('(hover:hover) and (pointer:fine)');
+  const serviceReducedMotion = window.matchMedia('(prefers-reduced-motion:reduce)');
+  let activeServiceIndex = -1;
+  let serviceCardCenters = [];
+  let servicePointerFrame = 0;
+  let serviceScrollFrame = 0;
+  let latestServicePointerX = null;
+  let serviceResizeObserver = null;
+
+  // offsetLeft/offsetWidth represent layout geometry and are unaffected by the active card's 3D transform.
+  function measureServiceCards() {
+    serviceCardCenters = serviceCardsList.map(card => card.offsetLeft + card.offsetWidth / 2);
+  }
+
+  function nearestServiceIndex(contentX) {
+    let nearest = 0, distance = Infinity;
+    serviceCardCenters.forEach((center,index) => {
+      const nextDistance = Math.abs(center - contentX);
+      if (nextDistance < distance) { distance = nextDistance; nearest = index; }
+    });
+    return nearest;
+  }
+
+  function activateService(index, shouldScroll = false) {
+    const nextIndex = (index + serviceCardsList.length) % serviceCardsList.length;
+    if (nextIndex === activeServiceIndex) {
+      if (shouldScroll) {
+        const target = serviceCardCenters[nextIndex] - serviceRail.clientWidth / 2;
+        serviceRail.scrollTo({left:Math.max(0,target),behavior:serviceReducedMotion.matches ? 'auto' : 'smooth'});
+      }
+      return;
+    }
+    activeServiceIndex = nextIndex;
+    serviceRail.classList.add('has-focus');
+    serviceCardsList.forEach((card,i) => {
+      const isActive = i === activeServiceIndex;
+      card.classList.toggle('is-active',isActive);
+      card.setAttribute('aria-pressed',String(isActive));
+    });
+    const displayIndex = activeServiceIndex + 1;
+    serviceIndexReadout.textContent = `${String(displayIndex).padStart(2,'0')} / 08`;
+    serviceProgress.setAttribute('aria-valuenow',String(displayIndex));
+    serviceProgressFill.style.width = `${(displayIndex / serviceCardsList.length) * 100}%`;
+
+    if (shouldScroll) {
+      const target = serviceCardCenters[nextIndex] - serviceRail.clientWidth / 2;
+      serviceRail.scrollTo({left:Math.max(0,target),behavior:serviceReducedMotion.matches ? 'auto' : 'smooth'});
+    }
+  }
+
+  function updateServiceFromPointer(clientX) {
+    const rect = serviceRail.getBoundingClientRect();
+    activateService(nearestServiceIndex(clientX - rect.left + serviceRail.scrollLeft));
+  }
+
+  function updateServiceFromScroll() {
+    activateService(nearestServiceIndex(serviceRail.scrollLeft + serviceRail.clientWidth / 2));
+  }
+
+  // One pointer update per animation frame; the page-level Dot Grid cursor listener still receives the same event.
+  serviceRail.addEventListener('pointermove',event => {
+    if (!serviceFinePointer.matches || (event.pointerType !== 'mouse' && event.pointerType !== 'pen')) return;
+    latestServicePointerX = event.clientX;
+    if (!servicePointerFrame) {
+      servicePointerFrame = requestAnimationFrame(() => {
+        servicePointerFrame = 0;
+        if (latestServicePointerX !== null) updateServiceFromPointer(latestServicePointerX);
+      });
+    }
+  },{passive:true});
+
+  serviceRail.addEventListener('pointerenter',event => {
+    if (serviceFinePointer.matches && (event.pointerType === 'mouse' || event.pointerType === 'pen')) {
+      serviceRail.classList.add('has-focus');
+      updateServiceFromPointer(event.clientX);
+    }
+  },{passive:true});
+
+  serviceRail.addEventListener('pointerleave',event => {
+    if (event.pointerType === 'mouse' || event.pointerType === 'pen') {
+      latestServicePointerX = null;
+      serviceRail.classList.remove('has-focus');
+    }
+  },{passive:true});
+
+  // Native touch scrolling + scroll-snap keeps mobile swipe fluid without a custom drag loop.
+  serviceRail.addEventListener('scroll',() => {
+    if (!serviceScrollFrame) {
+      serviceScrollFrame = requestAnimationFrame(() => {
+        serviceScrollFrame = 0;
+        updateServiceFromScroll();
+      });
+    }
+  },{passive:true});
+
+  serviceCardsList.forEach((card,index) => {
+    card.querySelector('.svc-photo').addEventListener('error',event => event.currentTarget.remove(),{once:true});
+    card.addEventListener('click',() => activateService(index,true));
+    card.addEventListener('focus',() => activateService(index));
+    card.addEventListener('keydown',event => {
+      let next = null;
+      if (event.key === 'ArrowRight') next = (index + 1) % serviceCardsList.length;
+      if (event.key === 'ArrowLeft') next = (index - 1 + serviceCardsList.length) % serviceCardsList.length;
+      if (event.key === 'Home') next = 0;
+      if (event.key === 'End') next = serviceCardsList.length - 1;
+      if (next !== null) {
+        event.preventDefault();
+        activateService(next,true);
+        serviceCardsList[next].focus({preventScroll:true});
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        activateService(index,true);
+      }
+    });
+  });
+
+  $('#svc-prev').addEventListener('click',() => activateService(activeServiceIndex - 1,true));
+  $('#svc-next').addEventListener('click',() => activateService(activeServiceIndex + 1,true));
+
+  if ('ResizeObserver' in window) {
+    serviceResizeObserver = new ResizeObserver(() => measureServiceCards());
+    serviceResizeObserver.observe(serviceRail);
+  }
+  window.addEventListener('resize',measureServiceCards,{passive:true});
+
+  measureServiceCards();
+  activateService(5);
+  serviceRail.classList.remove('has-focus');
+  if (window.matchMedia('(max-width:1250px)').matches) {
+    requestAnimationFrame(() => {
+      const target = serviceCardCenters[activeServiceIndex] - serviceRail.clientWidth / 2;
+      serviceRail.scrollLeft = Math.max(0,target);
+    });
+  }
 
   /* service select */
   $('#svc-select').insertAdjacentHTML('beforeend',
@@ -1590,7 +1967,7 @@ const waLink = (text, num) => `https://wa.me/${num || CONFIG.CONTACTS[0].num}` +
 
   /* ===== Liquid glass: SVG refraction via backdrop-filter (Chromium) + glass dropdowns ===== */
   (function liquidGlass(){
-    document.querySelectorAll('.btn:not(.orb-btn),.tagline,.filters button,.who span,.cursor-pill,#inquiry input,#inquiry textarea').forEach(el => el.classList.add('lg'));
+    document.querySelectorAll('.btn:not(.orb-btn),.tagline,.filters button,.who span,.cursor-pill,#inquiry input,#inquiry textarea,.svc,.svc-nav-btn').forEach(el => el.classList.add('lg'));
 
     /* custom glass dropdowns replace the native select popup (the native select stays hidden and holds the value) */
     const chev = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
