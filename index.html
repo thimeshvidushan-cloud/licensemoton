@@ -569,13 +569,13 @@ html.fine input,html.fine textarea{cursor:text!important}
   background-image:var(--svc-image);
   background-repeat:no-repeat;background-size:200% 100%;
   background-position:var(--svc-image-x) 0%;
-  opacity:.91;filter:brightness(.68) saturate(.8) contrast(1.06);
-  transform:scale(1.025);
+  opacity:1;filter:brightness(.9) saturate(.98) contrast(1.08);
+  transform:scale(1.005);
   transition:transform .75s var(--ease),filter .55s ease;
 }
 #svc-grid .svc::before{
   content:"";position:absolute;z-index:1;inset:0;border-radius:inherit;pointer-events:none;
-  background:linear-gradient(180deg,rgba(5,5,5,.16) 0%,rgba(5,5,5,.12) 30%,rgba(5,5,5,.5) 61%,rgba(5,5,5,.94) 100%);
+  background:linear-gradient(180deg,rgba(5,5,5,.08) 0%,rgba(5,5,5,.08) 30%,rgba(5,5,5,.32) 61%,rgba(5,5,5,.88) 100%);
 }
 #svc-grid .svc::after{
   content:"";position:absolute;z-index:2;inset:0;border-radius:inherit;pointer-events:none;
@@ -627,9 +627,9 @@ html.fine input,html.fine textarea{cursor:text!important}
   transition:opacity .32s ease,transform .42s var(--ease),max-height .42s ease,margin .32s ease;
 }
 #svc-grid .svc-arrow{
-  position:absolute;z-index:4;right:12px;bottom:15px;width:25px;height:25px;
-  display:grid;place-items:center;border:1px solid rgba(255,255,255,.36);border-radius:50%;
-  color:#fff;opacity:0;transform:translateY(7px) rotate(-30deg);
+  position:absolute;z-index:4;right:12px;bottom:15px;width:30px;height:30px;
+  display:grid;place-items:center;border:1px solid rgba(255,255,255,.62);border-radius:50%;
+  color:#fff;background:rgba(12,5,3,.48);opacity:0;transform:translateY(7px) rotate(-30deg);
   transition:opacity .32s ease,transform .4s var(--ease),background .25s ease;
 }
 #svc-grid .svc-arrow svg{
@@ -653,10 +653,18 @@ html.fine input,html.fine textarea{cursor:text!important}
 #svc-grid .svc:focus-visible p{max-height:68px;margin-top:8px;opacity:1;transform:translateY(0)}
 #svc-grid .svc.is-active .svc-arrow,
 #svc-grid .svc:focus-visible .svc-arrow{opacity:1;transform:translateY(0) rotate(0)}
-#svc-grid.has-focus .svc:not(.is-active){
-  opacity:.72;transform:perspective(1000px) rotateY(var(--svc-lean)) translateZ(-24px) scale(.93);
+/* Keep the small arrow SVG independent from the card's large centre-icon transform. */
+#svc-grid .svc-arrow svg,
+#svc-grid .svc.is-active .svc-arrow svg,
+#svc-grid .svc:focus-visible .svc-arrow svg{
+  position:static!important;top:auto!important;left:auto!important;display:block;
+  width:14px;height:14px;margin:0;stroke:#fff;stroke-width:2.1;
+  transform:none!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))!important;
 }
-#svc-grid.has-focus .svc:not(.is-active) .svc-dim{opacity:.58}
+#svc-grid.has-focus .svc:not(.is-active){
+  opacity:.9;transform:perspective(1000px) rotateY(var(--svc-lean)) translateZ(-24px) scale(.93);
+}
+#svc-grid.has-focus .svc:not(.is-active) .svc-dim{opacity:.18}
 #svc-grid.has-focus .svc.is-active{opacity:1}
 #svc-grid .svc.lg.lg:hover{transform:perspective(1000px) rotateY(var(--svc-lean)) translateZ(-9px) scale(.96)}
 #svc-grid.has-focus .svc:not(.is-active).lg.lg:hover{
