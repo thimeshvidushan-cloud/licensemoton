@@ -3288,6 +3288,121 @@ class ParticleStudio {
 })();
 </script>
   <script src="./snowfall.js?v=site-experience-controls-20261214-1" defer></script>
-  <script src="https://licensemotion-ai-standalone.thimeshvidushan23.workers.dev/embed.js?v=20261214-popup-fix2" defer></script>
+  <script id="lm-chatbot-visibility">
+(() => {
+  "use strict";
+  const SETTINGS_URL = "/api/chatbot-settings";
+  const EMBED_URL = "https://licensemotion-ai-standalone.thimeshvidushan23.workers.dev/embed.js?v=20261214-popup-fix2";
+  const CACHE_KEY = "lm-chatbot-enabled-v1";
+  const POLL_MS = 20000;
+  const EXIT_MS = 520;
+  let enabled = null, cachedEnabled = null, embedScript = null, observer = null, trackedNodes = new Set(), requestInFlight = false;
+  try {
+    const cached = window.localStorage.getItem(CACHE_KEY);
+    if (cached === "true") cachedEnabled = true;
+    if (cached === "false") cachedEnabled = false;
+  } catch (_) {}
+
+  const exitStyle = document.createElement("style");
+  exitStyle.id = "lm-chatbot-visibility-styles";
+  exitStyle.textContent = ".lm-chatbot-visibility-exit{pointer-events:none!important;opacity:0!important;transform:translate3d(0,18px,0) scale(.84)!important;filter:blur(5px)!important;transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .52s cubic-bezier(.16,1,.3,1),filter .42s ease!important}@media(prefers-reduced-motion:reduce){.lm-chatbot-visibility-exit{transition:none!important}}";
+  document.head.appendChild(exitStyle);
+
+  function isChatElement(element) {
+    if (!(element instanceof HTMLElement)) return false;
+    const identity = [element.id, typeof element.className === "string" ? element.className : "", element.getAttribute("aria-label") || "", element.getAttribute("title") || ""].join(" ");
+    if (/whats.?app/i.test(identity)) return false;
+    if (/chat|assistant|chatbot|ai[-_ ]?widget|bot[-_ ]?widget/i.test(identity)) return true;
+    return element.tagName === "IFRAME" && /chat|assistant|bot|worker/i.test((element.getAttribute("title") || "") + " " + (element.getAttribute("src") || ""));
+  }
+
+  function trackAdded(node) {
+    if (!(node instanceof HTMLElement)) return;
+    if (isChatElement(node)) trackedNodes.add(node);
+    const matches = node.querySelectorAll ? node.querySelectorAll('[id*="chat" i],[class*="chat" i],[id*="assistant" i],[class*="assistant" i],[id*="bot" i],[class*="bot" i],iframe') : [];
+    for (const match of matches) {
+      if (!(match instanceof HTMLElement) || /whats.?app/i.test([match.id, typeof match.className === "string" ? match.className : ""].join(" "))) continue;
+      let host = match;
+      while (host.parentElement && host.parentElement !== document.body) {
+        if (getComputedStyle(host.parentElement).position === "fixed") { host = host.parentElement; break; }
+        host = host.parentElement;
+      }
+      trackedNodes.add(host);
+    }
+  }
+
+  function startTracking() {
+    if (observer || !document.body) return;
+    observer = new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) trackAdded(node);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  function loadChatbot() {
+    if (embedScript || document.querySelector('script[data-lm-chatbot-embed="true"]')) return;
+    trackedNodes = new Set();
+    startTracking();
+    embedScript = document.createElement("script");
+    embedScript.src = EMBED_URL;
+    embedScript.defer = true;
+    embedScript.async = true;
+    embedScript.dataset.lmChatbotEmbed = "true";
+    embedScript.onerror = () => { embedScript?.remove(); embedScript = null; };
+    document.body.appendChild(embedScript);
+  }
+
+  function unloadChatbot() {
+    if (observer) { observer.disconnect(); observer = null; }
+    const nodes = [...trackedNodes].filter(node => node && node.isConnected);
+    const topLevelNodes = nodes.filter(node => !nodes.some(other => other !== node && other.contains(node)));
+    for (const node of topLevelNodes) {
+      node.classList.add("lm-chatbot-visibility-exit");
+      node.setAttribute("aria-hidden", "true");
+      if ("inert" in node) node.inert = true;
+      node.querySelectorAll?.("button,a,input,textarea,select,[tabindex]").forEach(child => child.setAttribute("tabindex", "-1"));
+    }
+    window.setTimeout(() => {
+      for (const node of topLevelNodes) node.remove();
+      trackedNodes.clear();
+    }, EXIT_MS);
+    if (embedScript) { embedScript.remove(); embedScript = null; }
+  }
+
+  function applySetting(nextEnabled) {
+    if (typeof nextEnabled !== "boolean" || nextEnabled === enabled) return;
+    const wasEnabled = enabled === true;
+    enabled = nextEnabled;
+    try { window.localStorage.setItem(CACHE_KEY, String(enabled)); } catch (_) {}
+    if (enabled) loadChatbot();
+    else if (wasEnabled || trackedNodes.size) unloadChatbot();
+  }
+
+  async function refreshSetting() {
+    if (requestInFlight) return;
+    requestInFlight = true;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 4500);
+    try {
+      const response = await fetch(SETTINGS_URL, {
+        method: "GET", credentials: "same-origin", cache: "no-store",
+        headers: { Accept: "application/json" }, signal: controller.signal
+      });
+      if (!response.ok) throw new Error("Chatbot setting unavailable.");
+      const data = await response.json();
+      if (!data || typeof data.enabled !== "boolean") throw new Error("Invalid chatbot setting.");
+      applySetting(data.enabled);
+    } catch (_) {
+      if (enabled === null) applySetting(cachedEnabled === null ? true : cachedEnabled);
+    } finally {
+      window.clearTimeout(timeout);
+      requestInFlight = false;
+    }
+  }
+
+  refreshSetting();
+  window.setInterval(refreshSetting, POLL_MS);
+})();
+</script>
 </body>
 </html>
