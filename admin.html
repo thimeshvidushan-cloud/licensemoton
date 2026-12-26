@@ -96,21 +96,6 @@
       </form>
     </section>
 
-    <section class="panel" id="chatbotVisibilityPanel">
-      <div class="panel-head">
-        <div><div class="eyebrow">Chatbot control</div><h2>Website chatbot visibility</h2></div>
-        <span class="pill" id="chatbotStatusPill">Loading status…</span>
-      </div>
-      <div id="chatbotMessage" class="message" role="status"></div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap">
-        <div>
-          <strong id="chatbotStatusText">Checking chatbot status…</strong>
-          <p class="hint" style="margin-top:6px">Turn the website chatbot on or off for visitors. When turned off, its floating icon and chat panel fade and slide away. Other website controls are not affected.</p>
-        </div>
-        <button id="chatbotToggleBtn" class="btn primary" type="button" disabled>Loading…</button>
-      </div>
-    </section>
-
     <section id="editorPanel" class="panel hidden">
       <div class="panel-head"><div><div class="eyebrow">Project details</div><h2 id="editorTitle">Add a portfolio project</h2></div><button id="closeEditorBtn" class="icon-btn" type="button" aria-label="Close editor">✕</button></div>
       <div id="editorMessage" class="message" role="status"></div>
@@ -153,7 +138,7 @@
   <script>
     (() => {
       const $ = (selector, root = document) => root.querySelector(selector);
-      const state = { items: [], reviews: [], editingId: null, busy: false, reviewBusy: false, experienceSettings: null, chatbotEnabled: true, chatbotBusy: false };
+      const state = { items: [], reviews: [], editingId: null, busy: false, reviewBusy: false, experienceSettings: null };
       const loginView = $('#loginView'), appView = $('#appView'), editorPanel = $('#editorPanel');
       const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
       const showMessage = (element, message, kind = 'error') => { element.textContent = message; element.className = `message show ${kind}`; };
@@ -171,7 +156,7 @@
       async function checkSession() {
         try {
           const data = await request('/api/auth/session');
-          if (data.authenticated) { showApp(); await Promise.all([loadItems(), loadReviews(), loadExperienceSettings(), loadChatbotSettings()]); } else showLogin();
+          if (data.authenticated) { showApp(); await Promise.all([loadItems(), loadReviews(), loadExperienceSettings()]); } else showLogin();
         } catch { showLogin(); }
       }
 
@@ -207,62 +192,6 @@
         } catch (error) {
           showMessage($('#experienceMessage'), error.message);
           button.disabled = false;
-        }
-      }
-
-      function renderChatbotControl() {
-        const button = $('#chatbotToggleBtn');
-        const pill = $('#chatbotStatusPill');
-        $('#chatbotStatusText').textContent = state.chatbotEnabled
-          ? 'The website chatbot is currently ON.'
-          : 'The website chatbot is currently OFF.';
-        pill.textContent = state.chatbotEnabled ? 'ON · Visible to visitors' : 'OFF · Hidden from visitors';
-        pill.style.color = state.chatbotEnabled ? 'var(--green)' : '#e8b2a7';
-        pill.style.borderColor = state.chatbotEnabled ? 'rgba(123,214,160,.3)' : 'rgba(217,85,59,.3)';
-        button.textContent = state.chatbotEnabled ? 'Turn chatbot off' : 'Turn chatbot on';
-        button.classList.toggle('danger', state.chatbotEnabled);
-        button.classList.toggle('primary', !state.chatbotEnabled);
-        button.disabled = state.chatbotBusy;
-      }
-
-      async function loadChatbotSettings() {
-        const button = $('#chatbotToggleBtn');
-        button.disabled = true;
-        try {
-          const data = await request('/api/chatbot-settings?admin=1');
-          if (typeof data.enabled !== 'boolean') throw new Error('The chatbot setting returned an invalid value.');
-          state.chatbotEnabled = data.enabled;
-          renderChatbotControl();
-          hideMessage($('#chatbotMessage'));
-        } catch (error) {
-          showMessage($('#chatbotMessage'), error.message);
-          button.textContent = 'Unavailable · Refresh after setup';
-          button.disabled = true;
-        }
-      }
-
-      async function toggleChatbotVisibility() {
-        if (state.chatbotBusy) return;
-        state.chatbotBusy = true;
-        renderChatbotControl();
-        const nextEnabled = !state.chatbotEnabled;
-        try {
-          const data = await request('/api/chatbot-settings', {
-            method: 'PUT',
-            body: JSON.stringify({ enabled: nextEnabled })
-          });
-          if (typeof data.enabled !== 'boolean') throw new Error('The server did not confirm the chatbot setting.');
-          state.chatbotEnabled = data.enabled;
-          showMessage($('#chatbotMessage'),
-            state.chatbotEnabled
-              ? 'Chatbot is ON. It will appear for visitors and on currently open pages within about 20 seconds.'
-              : 'Chatbot is OFF. Its floating widget will fade and slide away on currently open pages within about 20 seconds.',
-            'success');
-        } catch (error) {
-          showMessage($('#chatbotMessage'), error.message);
-        } finally {
-          state.chatbotBusy = false;
-          renderChatbotControl();
         }
       }
 
@@ -570,7 +499,6 @@
       $('#preloaderEnabled').addEventListener('change', updateExperienceControls);
       $('#preloaderEveryVisit').addEventListener('change', updateExperienceControls);
       $('#experienceForm').addEventListener('submit', saveExperienceSettings);
-      $('#chatbotToggleBtn').addEventListener('click', toggleChatbotVisibility);
       $('#loginForm').addEventListener('submit', async event => {
         event.preventDefault();
         const button = $('#loginBtn');
@@ -579,7 +507,7 @@
         try {
           await request('/api/auth/login', { method: 'POST', body: JSON.stringify({ password: $('#adminPassword').value }) });
           $('#adminPassword').value = '';
-          showApp(); await Promise.all([loadItems(), loadReviews(), loadExperienceSettings(), loadChatbotSettings()]);
+          showApp(); await Promise.all([loadItems(), loadReviews(), loadExperienceSettings()]);
         } catch (error) { showMessage($('#loginMessage'), error.message); }
         finally { button.disabled = false; button.textContent = 'Sign in'; }
       });

@@ -3313,7 +3313,9 @@ class ParticleStudio {
     const identity = [element.id, typeof element.className === "string" ? element.className : "", element.getAttribute("aria-label") || "", element.getAttribute("title") || ""].join(" ");
     if (/whats.?app/i.test(identity)) return false;
     if (/chat|assistant|chatbot|ai[-_ ]?widget|bot[-_ ]?widget/i.test(identity)) return true;
-    return element.tagName === "IFRAME" && /chat|assistant|bot|worker/i.test((element.getAttribute("title") || "") + " " + (element.getAttribute("src") || ""));
+    if (element.tagName === "IFRAME" && /chat|assistant|bot|worker/i.test((element.getAttribute("title") || "") + " " + (element.getAttribute("src") || ""))) return true;
+    const style = getComputedStyle(element);
+    return style.position === "fixed" && (style.bottom !== "auto" || style.right !== "auto");
   }
 
   function trackAdded(node) {
