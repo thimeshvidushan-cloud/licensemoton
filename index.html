@@ -340,7 +340,7 @@ nav .row{display:flex;align-items:center;justify-content:space-between;gap:1rem}
 .pf::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.85),transparent 55%);pointer-events:none}
 .pf .meta{position:absolute;left:1.3rem;right:1.3rem;bottom:1.2rem;z-index:2;display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;transform:translateY(8px);transition:transform .5s var(--ease)}
 .pf:hover .meta{transform:none}
-.pf h4{font-family:'General Sans',sans-serif;font-weight:500;font-size:1.15rem}
+.pf h3{font-family:'General Sans',sans-serif;font-weight:500;font-size:1.15rem}
 .pf small{color:var(--accent);font-size:.75rem;letter-spacing:.14em;text-transform:uppercase}
 .pf .play{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--faint);display:grid;place-items:center;flex:none;transition:background .3s,transform .3s}
 .pf:hover .play{background:var(--accent);transform:scale(1.1)}
@@ -361,7 +361,7 @@ nav .row{display:flex;align-items:center;justify-content:space-between;gap:1rem}
 .member img{width:100%;aspect-ratio:1;object-fit:cover;filter:grayscale(1);transition:filter .6s}
 .member:hover img{filter:none}
 .member div{padding:1rem 1.2rem 1.3rem}
-.member h4{font-family:'General Sans',sans-serif;font-weight:500;font-size:1.05rem}
+.member h3{font-family:'General Sans',sans-serif;font-weight:500;font-size:1.05rem}
 .member p{color:var(--muted);font-size:.88rem}
 
 /* testimonials */
@@ -470,7 +470,7 @@ hr.div{border:none;height:1px;background:rgba(255,255,255,.2);margin:1.6rem 0}
 /* warm palette + layering */
 #dotgrid{display:none;position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .hero,.marquee,section,footer{position:relative;z-index:1}
-.svc h3,.pf h4,.member h4,.who-t b,.f-title{color:var(--sub)}
+.svc h3,.pf h3,.member h3,.who-t b,.f-title{color:var(--sub)}
 .tagline{background:rgba(0,0,0,.35);color:#fff}
 .tagline i{color:var(--c1)}
 .wordmark{color:var(--c2)}
@@ -1721,7 +1721,7 @@ const waLink = (text, num) => `https://wa.me/${num || CONFIG.CONTACTS[0].num}` +
       <img src="${escapeHTML(imageSrc)}" alt="${escapeHTML(p.title)}" loading="lazy">
       ${p.type==='video' ? `<video muted loop playsinline preload="none" data-src="${escapeHTML(vsrc(p))}"></video>` : ''}
       <div class="meta">
-        <div><small>${escapeHTML(p.cat)}</small><h4>${escapeHTML(p.title)}</h4></div>
+        <div><small>${escapeHTML(p.cat)}</small><h3>${escapeHTML(p.title)}</h3></div>
         ${p.type==='video' ? `<span class="play"><svg viewBox="0 0 24 24"><path d="M5 3v18l16-9z"/></svg></span>` : ''}
       </div>
     </article>`;
@@ -1791,7 +1791,7 @@ const waLink = (text, num) => `https://wa.me/${num || CONFIG.CONTACTS[0].num}` +
         <img src="${m.src || img(m.s,640,640)}" style="object-position:${m.pos || '50% 50%'}" alt="${m.n}${m.src ? ' - ' + m.r.split(' · ')[0] : ''}" loading="lazy">
         <span class="chip">${m.y}</span>
         <i class="glare"></i>
-        <div><h4>${m.n}</h4><p>${m.r}</p></div>
+        <div><h3>${m.n}</h3><p>${m.r}</p></div>
       </div>
     </div>`).join('');
   if (matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
