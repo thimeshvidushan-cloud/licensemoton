@@ -1472,7 +1472,7 @@ const waLink = (text, num) => `https://wa.me/${num || CONFIG.CONTACTS[0].num}` +
   const escapeHTML = value => String(value ?? '').replace(/[&<>\"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[char]));
 
   /* brand + logo */
-  document.title = `${CONFIG.BRAND} | Imagine - Design - Create - Bring To Life`;
+  document.title = `Graphic Design & Video Editing Studio | ${CONFIG.BRAND}`;
   $('#copy').textContent = `© ${new Date().getFullYear()} ${CONFIG.BRAND}`;
   if (CONFIG.LOGO_URL) {
     const li = $('#logo-img');
@@ -1759,7 +1759,7 @@ const waLink = (text, num) => `https://wa.me/${num || CONFIG.CONTACTS[0].num}` +
   });
   /* lightbox: click a design to see it full size, or a video to play it with sound */
   const lb = document.createElement('div'); lb.className = 'lb'; lb.hidden = true;
-  lb.innerHTML = '<button type="button" class="lb-x" aria-label="Close">&times;</button><img alt=""><video controls playsinline></video><p></p>';
+  lb.innerHTML = '<button type="button" class="lb-x" aria-label="Close">&times;</button><img alt="Portfolio project preview"><video controls playsinline></video><p></p>';
   document.body.appendChild(lb);
   const lbImg = lb.querySelector('img'), lbVid = lb.querySelector('video'), lbCap = lb.querySelector('p');
   const closeLb = () => {
